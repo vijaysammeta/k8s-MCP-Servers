@@ -1,0 +1,7852 @@
+
+Setup KOPS Cluster, KOPS machine should be 16GB t3.xlarge 50GB, master and Worker nodes are flexi machines
+
+
+AI-Powered Kubernetes Deployment Assistant
+-----------------------------------------------
+
+Technology: Python, Streamlit, Ollama, MCP 2.0, GitHub API, Docker, Docker Hub, Kubernetes, Kops, AWS EC2, Linux
+
+
+AI-Powered Kubernetes Deployment Assistant: Developed a Python/Streamlit-based AI DevOps platform that dynamically lists GitHub repositories, analyzes applications using Ollama Llama 3.1, builds and pushes Docker images, and automatically deploys selected applications to an AWS Kops Kubernetes cluster using MCP 2.0. Automated Kubernetes Namespace, Deployment, Service, replica configuration and AWS LoadBalancer provisioning through a unified GUI.
+
+
+
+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
+
+
+Streamlit is the tool that creates the web interface (UI) for your Python application. It lets you turn a Python script into a web app without writing HTML, CSS, or JavaScript.
+
+MCP (Model Context Protocol) is an open standard that allows an AI model (like ChatGPT or Ollama) to communicate with external tools and applications in a standard way.
+
+AI Model : Understands the user's request
+MCP Client : Sends requests to tools
+MCP Server : Provides tools to the AI
+Tool : A function the AI can execute
+
+
+mcp_servers/github_server.py : Access GitHub repositories
+mcp_servers/docker_server.py : Build and push Docker image
+mcp_servers/kubernetes_server.py : Deploy to Kubernetes
+mcp_servers/git_server.py : Clone Git repositories
+
+
+Your Python services act as MCP clients.
+
+Here's what happens:
+---------------------
+Your Streamlit app asks for repositories.
+github_service.py calls the MCP client.
+The MCP client starts github_server.py.
+The GitHub MCP server executes the tool.
+The repository list comes back to Streamlit.
+
+What is FastMCP?
+----------------
+FastMCP is a Python framework for creating Model Context Protocol (MCP) servers easily. It automatically exposes Python functions as MCP tools so ChatGPT, Claude, or any MCP client can call them.
+
+Think of it like this:
+
+FastAPI → Creates HTTP APIs for web apps.
+
+FastMCP → Creates MCP tools for AI assistants.
+
+
+                              ┌─────────────────────────┐
+                              │          USER           │
+                              │                         │
+                              │      Web Browser        │
+                              └────────────┬────────────┘
+                                           │
+                                           │ HTTP :8501
+                                           ▼
+                    ┌─────────────────────────────────────────┐
+                    │             FRONTEND GUI                │
+                    │                                         │
+                    │              Streamlit                  │
+                    │                                         │
+                    │  ┌───────────────────────────────────┐  │
+                    │  │ Dashboard                         │  │
+                    │  │                                   │  │
+                    │  │ GitHub Repositories               │  │
+                    │  │ Repository Selection              │  │
+                    │  │ AI Analysis                       │  │
+                    │  │ Deployment                         │  │
+                    │  │ Kubernetes Status                 │  │
+                    │  │ Logs                               │  │
+                    │  └───────────────────────────────────┘  │
+                    └───────────────────┬─────────────────────┘
+                                        │
+                                        ▼
+                    ┌─────────────────────────────────────────┐
+                    │          AI ORCHESTRATOR                 │
+                    │                                         │
+                    │               Python                    │
+                    │                                         │
+                    │  ┌───────────────────────────────────┐  │
+                    │  │          Ollama                   │  │
+                    │  │                                   │  │
+                    │  │        Llama 3.1 : 8B             │  │
+                    │  └───────────────────────────────────┘  │
+                    │                                         │
+                    │  • Analyze repository                   │
+                    │  • Create deployment plan                │
+                    │  • Select MCP tools                     │
+                    │  • Execute deployment                    │
+                    └───────────────────┬─────────────────────┘
+                                        │
+                                        │ MCP
+                    ┌───────────────────┼─────────────────────┐
+                    │                   │                     │
+                    ▼                   ▼                     ▼
+          ┌────────────────┐  ┌────────────────┐  ┌────────────────────┐
+          │   GitHub MCP   │  │   Docker MCP   │  │ Kubernetes MCP     │
+          │                │  │                │  │                    │
+          │ list_repos()   │  │ list_images()  │  │ cluster_info()     │
+          │ repo_info()    │  │ build_image()  │  │ list_nodes()       │
+          │ clone_repo()   │  │ push_image()   │  │ list_pods()        │
+          │ branches()     │  │ inspect_image()│  │ deploy()           │
+          └───────┬────────┘  └───────┬────────┘  │ rollout()          │
+                  │                   │            │ logs()             │
+                  ▼                   ▼            │ service()          │
+             ┌─────────┐        ┌───────────┐     └─────────┬──────────┘
+             │ GitHub  │        │Docker Hub │               │
+             └─────────┘        └───────────┘               │
+                                                            ▼
+                                                     ┌──────────────┐
+                                                     │   kubectl    │
+                                                     └──────┬───────┘
+                                                            │
+                                                            ▼
+                                              ┌────────────────────────┐
+                                              │      KOPS CLUSTER       │
+                                              │                        │
+                                              │ Kubernetes Control     │
+                                              │ Plane + Worker Nodes   │
+                                              └────────────┬───────────┘
+                                                           │
+                                                           ▼
+                                                  ┌─────────────────┐
+                                                  │  APPLICATION    │
+                                                  │                 │
+                                                  │ Deployment      │
+                                                  │ Pods            │
+                                                  │ Service         │
+                                                  │ LoadBalancer    │
+                                                  └─────────────────┘
+
+
+
+1. User opens GUI
+          │
+          ▼
+2. GUI connects to GitHub
+          │
+          ▼
+3. GitHub MCP lists repositories
+          │
+          ▼
+4. User selects repository
+          │
+          ▼
+5. GitHub MCP clones repository
+          │
+          ▼
+6. Ollama analyzes repository
+          │
+          ├── Language
+          ├── Framework
+          ├── Dockerfile
+          ├── Application port
+          └── Build requirements
+          │
+          ▼
+7. AI creates deployment plan
+          │
+          ▼
+8. User clicks "Deploy"
+          │
+          ▼
+9. Docker MCP builds image
+          │
+          ▼
+10. Docker MCP pushes image
+          │
+          ▼
+11. AI generates Kubernetes manifests
+          │
+          ▼
+12. Kubernetes MCP executes kubectl
+          │
+          ▼
+13. Kops Kubernetes cluster
+          │
+          ▼
+14. Deployment created
+          │
+          ▼
+15. Pods become Ready
+          │
+          ▼
+16. Service / LoadBalancer created
+          │
+          ▼
+17. GUI displays application URL
+          │
+          ▼
+              🟢 LIVE
+
+
+
+┌──────────────────────────────────────────────────────┐
+│                  AI K8S ASSISTANT                    │
+├──────────────────────────────────────────────────────┤
+│                                                      │
+│  FRONTEND                                            │
+│  └── Streamlit                                       │
+│                                                      │
+│  AI                                                  │
+│  ├── Ollama                                          │
+│  └── Llama 3.1 8B                                   │
+│                                                      │
+│  MCP                                                 │
+│  ├── GitHub MCP                                      │
+│  ├── Docker MCP                                      │
+│  └── Kubernetes MCP                                  │
+│                                                      │
+│  CLOUD                                               │
+│  ├── AWS                                             │
+│  └── Kops                                            │
+│                                                      │
+│  CONTAINERS                                          │
+│  ├── Docker                                          │
+│  └── Docker Hub                                      │
+│                                                      │
+│  KUBERNETES                                         │
+│  ├── kubectl                                         │
+│  ├── Deployment                                      │
+│  ├── Service                                         │
+│  └── LoadBalancer                                    │
+│                                                      │
+└──────────────────────────────────────────────────────┘
+
+CHAPTER 1 — Clean Foundation
+==========================
+
+Setup KOPS Cluster, KOPS machine should be 16GB t3.xlarge, master and Worker nodes are flexi machines
+
+Amazon Linux 2023 EC2
+        │
+        ├── kubectl ───────────► Existing Kops Cluster
+        │
+        ├── Docker
+        │
+        ├── Git
+        │
+        ├── Python
+        │
+        └── Ollama
+
+First, we make sure the foundation is clean.
+
+Verify your existing Kops cluster
+--------------------------------
+kubectl get nodes -o wide
+kubectl get pods -A
+kubectl cluster-info
+kubectl config current-context
+
+
+Create a completely new project
+------------------------------
+cd /root
+mkdir -p ai-k8s-assistant
+cd ai-k8s-assistant
+
+Create the final project structure
+-------------------------------
+mkdir -p frontend
+mkdir -p agent
+mkdir -p mcp_servers
+mkdir -p services
+mkdir -p workspace
+mkdir -p generated
+mkdir -p config
+mkdir -p logs
+mkdir -p tests
+
+dnf install -y tree
+
+Install required OS packages
+---------------------------
+dnf update -y
+
+dnf install -y \
+    git \
+    wget \
+    unzip \
+    jq \
+    tar \
+    gzip \
+    python3 \
+    python3-pip \
+    python3-devel \
+    gcc \
+    gcc-c++ \
+    make
+
+git --version
+python3 --version
+pip3 --version
+
+Install and Verify Docker
+------------------------
+
+dnf install -y docker
+
+systemctl enable --now docker
+
+systemctl status docker --no-pager
+
+docker --version
+
+Create Python virtual environment
+--------------------------------
+
+cd /root/ai-k8s-assistant
+
+dnf install -y python3.12 python3.12-devel
+
+python3.12 -m venv .venv    
+
+source .venv/bin/activate
+
+which python [it should point to /root/ai-k8s-assistant/.venv/bin/python]
+
+python --version
+
+Upgrade pip
+----------
+
+python -m pip install --upgrade pip setuptools wheel
+
+Create requirements.txt
+-----------------------
+
+cat > requirements.txt <<'EOF'
+streamlit
+python-dotenv
+requests
+PyGithub
+PyYAML
+ollama
+mcp[cli]
+EOF
+
+
+Install Python dependencies
+-------------------------
+
+pip install -r requirements.txt
+
+pip list
+
+check MCP server installed properly
+
+python -c "from importlib.metadata import version; print(version('mcp'))"
+
+pip show mcp
+
+Check exactly what MCP provides
+
+python - <<'PY'
+import mcp
+import mcp.server
+
+print("MCP location:")
+print(mcp.__file__)
+
+print("\nMCP server location:")
+print(mcp.server.__file__)
+
+print("\nMCP server exports:")
+print(dir(mcp.server))
+PY
+
+
+python -c "from mcp.server import MCPServer; print('MCPServer: OK')"
+python -c "from mcp.server.mcpserver import MCPServer; print('MCPServer module: OK')"
+
+
+Install Ollama
+--------------
+
+curl -fsSL https://ollama.com/install.sh | sh
+
+systemctl enable ollama
+systemctl start ollama
+
+systemctl status ollama --no-pager
+
+Verify Ollama API
+-------------------
+curl http://localhost:11434/api/tags
+
+Download our AI model
+------------------
+ollama pull llama3.1:8b
+
+ollama list
+
+Test Ollama
+-------------
+
+curl -s http://localhost:11434/api/chat \
+-H "Content-Type: application/json" \
+-d '{
+  "model": "llama3.1:8b",
+  "messages": [
+    {
+      "role": "user",
+      "content": "What is Kubernetes? Answer in one sentence."
+    }
+  ],
+  "stream": false
+}' | jq
+
+
+
+Create environment configuration
+-------------------------------
+
+cat > .env <<'EOF'
+# ================================
+# AI Kubernetes Assistant
+# ================================
+
+# Ollama
+OLLAMA_HOST=http://localhost:11434
+OLLAMA_MODEL=llama3.1:8b
+
+# GitHub
+GITHUB_TOKEN=
+GITHUB_USERNAME=
+
+# Docker Hub
+DOCKERHUB_USERNAME=
+DOCKERHUB_TOKEN=
+
+# Kubernetes
+KUBECONFIG=/root/.kube/config
+K8S_NAMESPACE=default
+
+# Application
+APP_NAME=AI Kubernetes Deployment Assistant
+EOF
+
+There are intentionally no credentials yet.
+
+We'll configure GitHub and Docker Hub in later chapters.
+
+
+Protect credentials
+-------------------
+
+We need .gitignore, we keep .env where we have credentials and not good to push to github
+
+cat > .gitignore <<'EOF'
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Environment
+.env
+
+# Application workspace
+workspace/*
+generated/*
+logs/*
+
+# Temporary files
+*.tmp
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+EOF
+
+Create configuration module
+-------------------------
+
+Now we'll create our first real Python file.
+
+cat > config/settings.py <<'EOF'
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+OLLAMA_HOST = os.getenv(
+    "OLLAMA_HOST",
+    "http://localhost:11434"
+)
+
+OLLAMA_MODEL = os.getenv(
+    "OLLAMA_MODEL",
+    "llama3.1:8b"
+)
+
+GITHUB_TOKEN = os.getenv(
+    "GITHUB_TOKEN",
+    ""
+)
+
+GITHUB_USERNAME = os.getenv(
+    "GITHUB_USERNAME",
+    ""
+)
+
+DOCKERHUB_USERNAME = os.getenv(
+    "DOCKERHUB_USERNAME",
+    ""
+)
+
+DOCKERHUB_TOKEN = os.getenv(
+    "DOCKERHUB_TOKEN",
+    ""
+)
+
+KUBECONFIG = os.getenv(
+    "KUBECONFIG",
+    os.path.expanduser("~/.kube/config")
+)
+
+K8S_NAMESPACE = os.getenv(
+    "K8S_NAMESPACE",
+    "default"
+)
+EOF
+
+
+
+Create the package file:
+-----------------------
+
+touch config/__init__.py
+
+
+Test configuration
+-----------------
+
+python -c "from config.settings import OLLAMA_HOST, OLLAMA_MODEL; print(OLLAMA_HOST); print(OLLAMA_MODEL)"
+
+Expected:
+
+http://localhost:11434
+llama3.1:8b
+
+Create a clean README
+-----------------------
+
+cat > README.md <<'EOF'
+# AI-Powered Kubernetes Deployment Assistant
+
+AI-powered deployment platform using:
+
+- Streamlit
+- Python
+- Ollama
+- Llama 3.1
+- MCP
+- GitHub
+- Docker
+- Docker Hub
+- Kubernetes
+- Kops
+- AWS
+
+## Architecture
+
+User
+  |
+  v
+Streamlit GUI
+  |
+  v
+AI Orchestrator
+  |
+  v
+Ollama
+  |
+  +---- GitHub MCP
+  |
+  +---- Docker MCP
+  |
+  +---- Kubernetes MCP
+  |
+  v
+Kops Kubernetes Cluster
+
+## Deployment Flow
+
+GitHub Repository
+       |
+       v
+Repository Analysis
+       |
+       v
+Docker Build
+       |
+       v
+Docker Hub
+       |
+       v
+Kubernetes Deployment
+       |
+       v
+Application Live
+EOF
+
+
+Create an environment test
+-----------------------
+
+cat > tests/test_environment.py <<'PY'
+#!/usr/bin/env python3
+
+import shutil
+import subprocess
+from importlib.metadata import version
+
+
+def command_exists(command):
+    return shutil.which(command) is not None
+
+
+def run_command(command):
+    try:
+        result = subprocess.run(
+            command,
+            shell=True,
+            capture_output=True,
+            text=True,
+            timeout=30
+        )
+
+        if result.returncode == 0:
+            return result.stdout.strip()
+
+        return result.stderr.strip()
+
+    except Exception as e:
+        return str(e)
+
+
+print("=" * 50)
+print("AI KUBERNETES ASSISTANT")
+print("ENVIRONMENT CHECK")
+print("=" * 50)
+
+
+# --------------------------------------------------
+# Python
+# --------------------------------------------------
+
+print("\nPython")
+
+python_path = shutil.which("python")
+
+if python_path:
+    print(f"  PATH: {python_path}")
+    print(f"  VERSION: {run_command('python --version')}")
+else:
+    print("  FAILED")
+
+
+# --------------------------------------------------
+# Git
+# --------------------------------------------------
+
+print("\nGit")
+
+if command_exists("git"):
+    print(f"  PATH: {shutil.which('git')}")
+    print(f"  VERSION: {run_command('git --version')}")
+else:
+    print("  FAILED")
+
+
+# --------------------------------------------------
+# Docker
+# --------------------------------------------------
+
+print("\nDocker")
+
+if command_exists("docker"):
+    print(f"  PATH: {shutil.which('docker')}")
+    print(f"  VERSION: {run_command('docker --version')}")
+
+    print("\nDocker containers:")
+    print(run_command("docker ps"))
+
+else:
+    print("  FAILED")
+
+
+# --------------------------------------------------
+# kubectl
+# --------------------------------------------------
+
+print("\nkubectl")
+
+if command_exists("kubectl"):
+    print(f"  PATH: {shutil.which('kubectl')}")
+    print(f"  VERSION: {run_command('kubectl version --client --output=yaml | head -20')}")
+
+else:
+    print("  FAILED")
+
+
+# --------------------------------------------------
+# Kubernetes
+# --------------------------------------------------
+
+print("\nKubernetes nodes:")
+
+if command_exists("kubectl"):
+    print(run_command("kubectl get nodes"))
+
+    print("\nKubernetes namespaces:")
+    print(run_command("kubectl get namespaces"))
+
+else:
+    print("kubectl not available")
+
+
+# --------------------------------------------------
+# Ollama
+# --------------------------------------------------
+
+print("\nOllama")
+
+if command_exists("ollama"):
+    print(f"  PATH: {shutil.which('ollama')}")
+    print(f"  VERSION: {run_command('ollama --version')}")
+
+    print("\nOllama models:")
+    print(run_command("ollama list"))
+
+else:
+    print("  FAILED")
+
+
+# --------------------------------------------------
+# MCP
+# --------------------------------------------------
+
+print("\nMCP")
+
+try:
+
+    mcp_version = version("mcp")
+
+    print(f"  MCP SDK VERSION: {mcp_version}")
+
+    from mcp.server import MCPServer
+
+    print("  MCPServer: OK")
+
+    from mcp import ClientSession
+
+    print("  ClientSession: OK")
+
+except Exception as e:
+
+    print(f"  MCP SDK: FAILED - {e}")
+
+
+# --------------------------------------------------
+# FastMCP check
+# --------------------------------------------------
+
+print("\nMCP API")
+
+try:
+
+    from mcp.server.fastmcp import FastMCP
+
+    print("  FastMCP: AVAILABLE")
+
+except ModuleNotFoundError:
+
+    print("  FastMCP: NOT USED (MCP 2.x API)")
+
+except Exception as e:
+
+    print(f"  FastMCP check: {e}")
+
+
+print("\n" + "=" * 50)
+print("ENVIRONMENT CHECK COMPLETE")
+print("=" * 50)
+PY
+
+Run it 
+------------
+
+python tests/test_environment.py
+
+
+
+What your environment should now look like
+-----------------------------------------
+
+/root/ai-k8s-assistant
+│
+├── .env
+├── .gitignore
+├── README.md
+├── requirements.txt
+│
+├── .venv/
+│
+├── agent/
+│
+├── config/
+│   ├── __init__.py
+│   └── settings.py
+│
+├── frontend/
+│
+├── mcp_servers/
+│
+├── services/
+│
+├── workspace/
+│
+├── generated/
+│
+├── logs/
+│
+└── tests/
+    └── test_environment.py
+
+Final verification
+-------------------
+
+echo
+echo "=============================================="
+echo " AI KUBERNETES DEPLOYMENT ASSISTANT"
+echo " CHAPTER 1 ENVIRONMENT CHECK"
+echo "=============================================="
+
+echo
+echo "1. Python"
+python --version
+
+echo
+echo "2. Git"
+git --version
+
+echo
+echo "3. Docker"
+docker --version
+
+echo
+echo "4. Docker Test"
+docker run --rm hello-world >/dev/null 2>&1 \
+    && echo "Docker: OK" \
+    || echo "Docker: FAILED"
+
+echo
+echo "5. kubectl"
+kubectl version --client
+
+echo
+echo "6. Kops Kubernetes Cluster"
+kubectl get nodes
+
+echo
+echo "7. Ollama"
+ollama --version
+
+echo
+echo "8. Ollama Model"
+ollama list
+
+echo
+echo "9. MCP"
+python -c "from mcp.server.fastmcp import FastMCP; print('MCP SDK: OK')"
+
+echo
+echo "10. Python Configuration"
+python -c "from config.settings import OLLAMA_HOST, OLLAMA_MODEL; print(OLLAMA_HOST); print(OLLAMA_MODEL)"
+
+echo
+echo "=============================================="
+echo " CHAPTER 1 COMPLETE"
+echo "=============================================="
+
+
+Install fastmcp
+---------------
+
+FastMCP is a Python framework that makes it easy to build MCP (Model Context Protocol) servers and clients.
+FastMCP helps AI applications connect to external tools, APIs, github, docker, k8s and services so that AI can use them.
+
+
+python3 -m pip install fastmcp
+
+Check
+-----
+
+python3 -c "from fastmcp import FastMCP; print('FastMCP OK')"
+
+
+Install frontend dependencies
+------------------------------
+
+cd /root/ai-k8s-assistant
+
+Install Streamlit:
+-----------------
+
+Streamlit is a Python framework used to create web applications with simple Python code.
+
+
+pip install streamlit
+
+streamlit --version
+
+
+Create the project structure
+--------------------------
+
+mkdir -p frontend
+mkdir -p agent
+mkdir -p mcp_servers
+mkdir -p services
+mkdir -p workspace
+mkdir -p tests
+
+Create the Streamlit application
+--------------------------------
+
+vi frontend/app.py
+
+import streamlit as st
+from datetime import datetime
+
+
+# ============================================================
+# PAGE CONFIGURATION
+# ============================================================
+
+st.set_page_config(
+    page_title="AI Kubernetes Deployment Assistant",
+    page_icon="🤖",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+
+# ============================================================
+# CUSTOM CSS
+# ============================================================
+
+st.markdown(
+    """
+    <style>
+
+    .main-title {
+        font-size: 36px;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+    .subtitle {
+        font-size: 17px;
+        color: #777;
+        margin-bottom: 30px;
+    }
+
+    .status-card {
+        padding: 20px;
+        border-radius: 12px;
+        border: 1px solid #ddd;
+        background-color: #fafafa;
+        margin-bottom: 15px;
+    }
+
+    .success-text {
+        color: #0a8f3c;
+        font-weight: 600;
+    }
+
+    .info-text {
+        color: #1976d2;
+        font-weight: 600;
+    }
+
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+# ============================================================
+# SIDEBAR
+# ============================================================
+
+with st.sidebar:
+
+    st.title("🤖 AI K8s Assistant")
+
+    st.markdown("---")
+
+    st.subheader("System")
+
+    st.success("Python: Connected")
+    st.success("Docker: Connected")
+    st.success("Kubernetes: Connected")
+    st.success("Ollama: Connected")
+    st.success("MCP: Connected")
+
+    st.markdown("---")
+
+    st.subheader("Cluster")
+
+    st.write("**Provider:** AWS")
+    st.write("**Cluster:** Kops")
+    st.write("**Status:** 🟢 Ready")
+
+    st.markdown("---")
+
+    st.caption(
+        "AI-Powered Kubernetes Deployment Assistant"
+    )
+
+
+# ============================================================
+# HEADER
+# ============================================================
+
+st.markdown(
+    '<div class="main-title">🤖 AI Kubernetes Deployment Assistant</div>',
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    '<div class="subtitle">'
+    'Deploy GitHub applications to your Kubernetes cluster using AI, Docker and MCP.'
+    '</div>',
+    unsafe_allow_html=True,
+)
+
+
+# ============================================================
+# DASHBOARD
+# ============================================================
+
+col1, col2, col3, col4 = st.columns(4)
+
+with col1:
+    st.metric(
+        "Kubernetes",
+        "Ready",
+        "Kops"
+    )
+
+with col2:
+    st.metric(
+        "Docker",
+        "Ready",
+        "Docker Engine"
+    )
+
+with col3:
+    st.metric(
+        "AI Model",
+        "llama3.1",
+        "8B"
+    )
+
+with col4:
+    st.metric(
+        "MCP",
+        "Ready",
+        "2.0"
+    )
+
+
+st.markdown("---")
+
+
+# ============================================================
+# DEPLOYMENT SECTION
+# ============================================================
+
+st.header("🚀 Deploy Application")
+
+st.write(
+    "Select a GitHub repository and deploy it to your Kubernetes cluster."
+)
+
+
+# ============================================================
+# STEP 1
+# ============================================================
+
+st.subheader("1️⃣ Select GitHub Repository")
+
+repositories = [
+    "Select repository",
+    "ecommerce-app",
+    "tetris-app",
+    "springboot-app",
+    "nodejs-app",
+]
+
+repository = st.selectbox(
+    "GitHub Repository",
+    repositories,
+)
+
+
+# ============================================================
+# STEP 2
+# ============================================================
+
+st.subheader("2️⃣ Select Branch")
+
+branches = [
+    "main",
+    "develop",
+    "staging",
+]
+
+branch = st.selectbox(
+    "Branch",
+    branches,
+)
+
+
+# ============================================================
+# STEP 3
+# ============================================================
+
+st.subheader("3️⃣ Deployment Configuration")
+
+col1, col2 = st.columns(2)
+
+with col1:
+
+    docker_registry = st.text_input(
+        "Docker Registry",
+        value="docker.io",
+    )
+
+with col2:
+
+    image_name = st.text_input(
+        "Docker Image Name",
+        value="my-application",
+    )
+
+
+col3, col4 = st.columns(2)
+
+with col3:
+
+    image_tag = st.text_input(
+        "Image Tag",
+        value="latest",
+    )
+
+with col4:
+
+    namespace = st.text_input(
+        "Kubernetes Namespace",
+        value="default",
+    )
+
+
+# ============================================================
+# DEPLOY BUTTON
+# ============================================================
+
+st.markdown("---")
+
+deploy = st.button(
+    "🚀 DEPLOY TO KUBERNETES",
+    type="primary",
+    use_container_width=True,
+)
+
+
+# ============================================================
+# DEPLOYMENT SIMULATION
+# ============================================================
+
+if deploy:
+
+    if repository == "Select repository":
+
+        st.error(
+            "Please select a GitHub repository."
+        )
+
+    else:
+
+        st.success(
+            f"Repository selected: {repository}"
+        )
+
+        st.info(
+            f"Branch: {branch}"
+        )
+
+        st.markdown("### Deployment Pipeline")
+
+        progress = st.progress(0)
+
+        status = st.empty()
+
+        steps = [
+            ("Connecting to GitHub...", 15),
+            ("Cloning repository...", 30),
+            ("Analyzing application...", 45),
+            ("Building Docker image...", 60),
+            ("Pushing Docker image...", 75),
+            ("Deploying to Kubernetes...", 90),
+            ("Deployment complete!", 100),
+        ]
+
+        import time
+
+        for message, value in steps:
+
+            status.info(message)
+
+            progress.progress(value)
+
+            time.sleep(0.5)
+
+        status.success(
+            "🎉 Application deployed successfully!"
+        )
+
+        st.markdown(
+            """
+            <div class="status-card">
+
+            <h3>🟢 Deployment Successful</h3>
+
+            <p>
+            Your application has been deployed to Kubernetes.
+            </p>
+
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        st.write(
+            f"**Repository:** {repository}"
+        )
+
+        st.write(
+            f"**Branch:** {branch}"
+        )
+
+        st.write(
+            f"**Image:** "
+            f"{docker_registry}/{image_name}:{image_tag}"
+        )
+
+        st.write(
+            f"**Namespace:** {namespace}"
+        )
+
+        st.write(
+            f"**Time:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+        )
+
+
+# ============================================================
+# FOOTER
+# ============================================================
+
+st.markdown("---")
+
+st.caption(
+    "AI Kubernetes Deployment Assistant | "
+    "AWS + Kops + Docker + GitHub + Ollama + MCP"
+)
+
+
+Start the GUI
+--------------
+
+streamlit run frontend/app.py --server.address 0.0.0.0 --server.port 8501
+
+http://ec2ip:8501
+
+Now it show only dummy repositories, but  later we will integrate with GitHub MCP servers
+
+
+Now stop it and be in .venv
+
+Create .env
+----------
+We will need GitHub and Docker credentials later.
+
+For now create:
+
+NOTE: Change the below token, username, password
+
+cat > .env <<'EOF'
+GITHUB_TOKEN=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
+DOCKER_USERNAME=vijaysammeta
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=llama3.1:8b
+
+KUBECONFIG=/root/.kube/config
+EOF
+
+
+Do not put credentials in Git.
+
+Create .gitignore:
+---------------
+
+cat > .gitignore <<'EOF'
+.venv/
+__pycache__/
+*.pyc
+
+.env
+
+workspace/*
+!workspace/.gitkeep
+
+logs/*
+!logs/.gitkeep
+
+.streamlit/
+EOF
+
+Create the directories:
+----------------------
+
+mkdir -p workspace logs
+touch workspace/.gitkeep
+touch logs/.gitkeep
+
+
+Install PyGithub
+---------------
+PyGithub is a Python library that allows Python applications to communicate with GitHub using the GitHub API.
+
+
+pip install PyGithub python-dotenv
+
+Verify:
+
+python3 -c "from github import Github; print('PyGithub: OK')"
+
+Test GitHub independently
+-------------------------
+
+cat > tests/test_github.py <<'PY'
+import os
+
+from dotenv import load_dotenv
+from github import Github
+
+
+load_dotenv()
+
+token = os.getenv("GITHUB_TOKEN")
+
+if not token:
+    raise RuntimeError(
+        "GITHUB_TOKEN is not configured in .env"
+    )
+
+
+github = Github(token)
+
+user = github.get_user()
+
+print()
+print("GitHub authentication successful")
+print("----------------------------------")
+print("User:", user.login)
+
+print()
+print("Repositories")
+print("------------")
+
+for repo in user.get_repos():
+
+    print(
+        f"- {repo.full_name}"
+    )
+PY
+
+Run:
+----
+
+python3 tests/test_github.py
+
+Expected:
+--------
+GitHub authentication successful
+
+User: your-github-username
+
+Repositories
+
+Chapter 2 architecture
+----------------------
+At the end of Chapter 2, we should have:
+
+                         Browser
+                            │
+                            ▼
+                   ┌─────────────────┐
+                   │   Streamlit GUI │
+                   └────────┬────────┘
+                            │
+             ┌──────────────┴──────────────┐
+             │                             │
+             ▼                             ▼
+       System Dashboard             Deployment UI
+             │                             │
+             │                    Repository selection
+             │                             │
+             ▼                             ▼
+        K8s / Docker                 GitHub MCP
+        Ollama / MCP                     │
+                                         ▼
+                                      GitHub
+
+
+But our current GUI has:
+
+GUI
+ │
+ └── simulated deployment [with dummy repo names]
+
+The next stage changes that to:
+
+GUI
+ │
+ ▼
+MCP Client
+ │
+ ▼
+GitHub MCP
+ │
+ ▼
+GitHub API
+ │
+ ▼
+REAL repositories
+
+
+
+Create a Test MCP Server and test MCP Client
+============================================
+
+MCP = Model Context Protocol.
+
+MCP is a standard that allows AI applications to communicate with external tools, databases, APIs, and services.
+
+There are two important components:
+
+1. MCP Client
+2. MCP Server
+
+1. What is an MCP Client?
+An MCP Client is the component inside an AI application that connects to an MCP server and communicates with it.
+
+In simple words:
+
+The MCP Client acts like a messenger between the AI application and the MCP Server.
+
+Examples:
+- Claude Desktop can use MCP clients.
+- An AI application built in Python can contain an MCP client.
+- An AI agent can use an MCP client to access external tools.
+
+2. What is an MCP Server?
+
+An MCP Server provides tools, resources, or prompts that an AI application can access.
+
+In simple words:
+
+The MCP Server makes external capabilities available to AI.
+
+For example, an AWS MCP Server can provide tools to:
+- List EC2 instances.
+- Get S3 bucket information.
+- Check AWS resources.
+- Retrieve CloudWatch information.
+
+
+Now, We are creating a simple MCP Server and MCP Client project using Python and FastMCP for test purpose
+
+
+Purpose: Below file Creates an MCP server and exposes two Python functions as MCP tools.
+It provides two tools: hello and add_numbers
+Creates an MCP server with the name AI Kubernetes Deployment Assistant.
+Starts the MCP server using STDIO communication.
+STDIO means communication happens through standard input and standard output between processes.
+
+
+vi mcp_servers/test_server.py
+
+from fastmcp import FastMCP
+
+# Create MCP Server
+server = FastMCP("AI Kubernetes Deployment Assistant")
+
+
+@server.tool
+async def hello(name: str = "User") -> str:
+    """Return a greeting."""
+    return f"Hello {name}! MCP is working."
+
+
+@server.tool
+async def add_numbers(a: int, b: int) -> str:
+    """Add two numbers."""
+    return str(a + b)
+
+
+async def main():
+    # Run using stdio transport (same behavior as before)
+    await server.run_async(transport="stdio")
+
+
+if __name__ == "__main__":
+    import asyncio
+    asyncio.run(main())
+
+
+
+MCP Client
+Purpose: Connects to the MCP server, discovers available tools, and tests those tools.
+This tells the client:
+- Which Python executable to use.
+- Which Python file to start.
+- How to launch the MCP server.
+Asks the server which tools are available.
+
+vi tests/test_mcp_client.py
+
+import asyncio
+import sys
+
+from mcp import ClientSession
+from mcp.client.stdio import (
+    stdio_client,
+    StdioServerParameters,
+)
+
+
+async def main():
+
+    server_params = StdioServerParameters(
+        command=sys.executable,
+        args=["mcp_servers/test_server.py"],
+    )
+
+    async with stdio_client(server_params) as (
+        read_stream,
+        write_stream,
+    ):
+
+        async with ClientSession(
+            read_stream,
+            write_stream,
+        ) as session:
+
+            await session.initialize()
+
+            print()
+            print("AVAILABLE MCP TOOLS")
+            print("===================")
+
+            tools = await session.list_tools()
+
+            for tool in tools.tools:
+                print(
+                    f"- {tool.name}: "
+                    f"{tool.description}"
+                )
+
+            print()
+            print("Calling hello...")
+
+            result = await session.call_tool(
+                "hello",
+                {"name": "Reyaz"},
+            )
+
+            print(result)
+
+            print()
+            print("Calling add_numbers...")
+
+            result = await session.call_tool(
+                "add_numbers",
+                {
+                    "a": 10,
+                    "b": 20,
+                },
+            )
+
+            print(result)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+
+
+MCP test
+---------
+
+python3 tests/test_mcp_client.py
+
+
+These above two files are a simple MCP Client-Server demo. Together they prove that your FastMCP 2.0 setup is working before you use GitHub, Docker, or Kubernetes MCP servers.
+
+This creates an MCP server named "AI Kubernetes Deployment Assistant."
+This starts the server using stdio, meaning it communicates through standard input and output instead of a network port.
+
+
+
+Chapter 2 checkpoint
+--------------------
+
+We have done GUI and lets test
+--------------------------
+streamlit run frontend/app.py \
+  --server.address 0.0.0.0 \
+  --server.port 8501
+
+[we haven't got github repos yet, next stage we do]
+
+We have done GitHub connection, lets test
+------------
+python tests/test_github.py
+
+MCP test
+---------
+
+python tests/test_mcp_client.py
+
+
+
+
+Chapter 3 — Real GitHub Repository Discovery + Repository Selection
+==============================================================
+
+Create the GitHub MCP server
+---------------------------
+
+Creating a GitHub MCP Server means building an MCP server that exposes GitHub operations as tools so that an AI application can interact with GitHub.
+
+
+cd /root/ai-k8s-assistant
+
+vi mcp_servers/github_server.py
+
+import os
+
+from dotenv import load_dotenv
+from github import Github
+from fastmcp import FastMCP
+
+load_dotenv()
+
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
+
+if not GITHUB_TOKEN:
+    raise RuntimeError("GITHUB_TOKEN is not configured")
+
+github = Github(GITHUB_TOKEN)
+
+# MCP Server
+server = FastMCP("GitHub MCP Server")
+
+
+@server.tool
+async def list_repositories() -> list:
+    """
+    List GitHub repositories accessible by the configured account.
+    """
+
+    user = github.get_user()
+
+    repositories = []
+
+    for repo in user.get_repos(sort="updated"):
+        repositories.append(
+            {
+                "name": repo.name,
+                "full_name": repo.full_name,
+                "private": repo.private,
+                "default_branch": repo.default_branch,
+                "clone_url": repo.clone_url,
+                "html_url": repo.html_url,
+                "description": repo.description,
+            }
+        )
+
+    return repositories
+
+
+@server.tool
+async def get_repository(repository: str) -> dict:
+    """
+    Get information about a specific GitHub repository.
+    """
+
+    repo = github.get_repo(repository)
+
+    return {
+        "name": repo.name,
+        "full_name": repo.full_name,
+        "private": repo.private,
+        "default_branch": repo.default_branch,
+        "clone_url": repo.clone_url,
+        "html_url": repo.html_url,
+        "description": repo.description,
+    }
+
+
+@server.tool
+async def list_branches(repository: str) -> list:
+    """
+    List branches for a GitHub repository.
+    """
+
+    repo = github.get_repo(repository)
+
+    branches = []
+
+    for branch in repo.get_branches():
+        branches.append(branch.name)
+
+    return branches
+
+
+async def main():
+    await server.run_async(transport="stdio")
+
+
+if __name__ == "__main__":
+    import asyncio
+
+    asyncio.run(main())
+
+Test the GitHub MCP server directly whether its working or not by creating a test 
+----------------------------
+
+create 
+
+vi tests/test_github_mcp.py
+
+import asyncio
+import sys
+
+from mcp import ClientSession
+from mcp import StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+
+async def main():
+
+    server_params = StdioServerParameters(
+        command=sys.executable,
+        args=[
+            "mcp_servers/github_server.py"
+        ],
+    )
+
+    async with stdio_client(
+        server_params
+    ) as (
+        read_stream,
+        write_stream,
+    ):
+
+        async with ClientSession(
+            read_stream,
+            write_stream,
+        ) as session:
+
+            await session.initialize()
+
+            print()
+            print(
+                "AVAILABLE GITHUB MCP TOOLS"
+            )
+            print(
+                "=========================="
+            )
+
+            tools = await session.list_tools()
+
+            for tool in tools.tools:
+
+                print(
+                    f"- {tool.name}: "
+                    f"{tool.description}"
+                )
+
+            print()
+            print(
+                "Fetching repositories..."
+            )
+
+            result = await session.call_tool(
+                "list_repositories",
+                {}
+            )
+
+            print()
+            print(result)
+
+
+if __name__ == "__main__":
+
+    asyncio.run(main())
+
+
+RUN
+----
+
+python3 tests/test_github_mcp.py
+
+
+Create a reusable MCP client
+---------------------------
+
+We don't want Streamlit to contain MCP implementation details.
+
+This code is your MCP Client for GitHub. Its job is to start the GitHub MCP server, connect to it, call one tool (like list_repositories), get the result, and return it.
+
+mkdir -p services
+
+vi services/mcp_client.py
+
+import sys
+
+from mcp import ClientSession
+from mcp import StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+
+async def call_github_tool(
+    tool_name: str,
+    arguments: dict,
+):
+
+    server_params = StdioServerParameters(
+        command=sys.executable,
+        args=[
+            "mcp_servers/github_server.py"
+        ],
+    )
+
+    async with stdio_client(
+        server_params
+    ) as (
+        read_stream,
+        write_stream,
+    ):
+
+        async with ClientSession(
+            read_stream,
+            write_stream,
+        ) as session:
+
+            await session.initialize()
+
+            result = await session.call_tool(
+                tool_name,
+                arguments,
+            )
+
+            return result
+
+
+Create GitHub service
+---------------------
+
+This file is your GitHub Service layer. It sits between your Streamlit UI and the MCP Client. Its job is to provide simple Python functions like list_repositories() without the rest of your application needing to know anything about MCP, async programming, or GitHub APIs.
+
+Streamlit UI --> github_service.py --> mcp_client.py --> GitHub MCP Server --> GitHub API
+
+Streamlit calls list_repositories().
+asyncio.run() starts an event loop.
+It calls the MCP Client.
+The MCP Client starts github_server.py.
+The server runs its list_repositories tool.
+GitHub returns your repositories.
+The result comes back.
+
+
+Creating a GitHub service means creating a service or application that interacts with GitHub to perform specific operations.
+
+
+vi services/github_service.py
+
+
+import asyncio
+
+from services.mcp_client import (
+    call_github_tool
+)
+
+
+def list_repositories():
+
+    result = asyncio.run(
+        call_github_tool(
+            "list_repositories",
+            {}
+        )
+    )
+
+    return result
+
+
+def get_repository(
+    repository: str
+):
+
+    result = asyncio.run(
+        call_github_tool(
+            "get_repository",
+            {
+                "repository": repository
+            }
+        )
+    )
+
+    return result
+
+
+def list_branches(
+    repository: str
+):
+
+    result = asyncio.run(
+        call_github_tool(
+            "list_branches",
+            {
+                "repository": repository
+            }
+        )
+    )
+
+    return result
+
+
+Update Streamlit GUI
+-------------------
+
+AS we have created GitHub service in the backend, lets update frontend
+
+vi frontend/app.py
+
+import sys
+from pathlib import Path
+
+# ============================================================
+# FIX PYTHON IMPORT PATH
+# ============================================================
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+# ============================================================
+# IMPORTS
+# ============================================================
+
+import json
+import time
+from datetime import datetime
+
+import streamlit as st
+
+from services.github_service import (
+    list_repositories,
+    list_branches,
+)
+
+# ============================================================
+# PAGE CONFIGURATION
+# ============================================================
+
+st.set_page_config(
+    page_title="AI Kubernetes Deployment Assistant",
+    page_icon="🤖",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+# ============================================================
+# CUSTOM CSS
+# ============================================================
+
+st.markdown("""
+<style>
+
+.main-title{
+    font-size:36px;
+    font-weight:700;
+    margin-bottom:5px;
+}
+
+.subtitle{
+    font-size:17px;
+    color:#777;
+    margin-bottom:25px;
+}
+
+.status-card{
+    padding:20px;
+    border-radius:12px;
+    border:1px solid #ddd;
+    background:#fafafa;
+    margin-top:15px;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# ============================================================
+# MCP RESPONSE PARSER
+# ============================================================
+
+def parse_mcp_response(result):
+
+    parsed=[]
+
+    if not hasattr(result,"content"):
+        return parsed
+
+    for item in result.content:
+
+        if hasattr(item,"text"):
+
+            try:
+                data=json.loads(item.text)
+
+                if isinstance(data,list):
+                    parsed.extend(data)
+                else:
+                    parsed.append(data)
+
+            except Exception:
+                parsed.append(item.text)
+
+        elif hasattr(item,"data"):
+
+            if isinstance(item.data,list):
+                parsed.extend(item.data)
+            else:
+                parsed.append(item.data)
+
+    return parsed
+
+# ============================================================
+# SIDEBAR
+# ============================================================
+
+with st.sidebar:
+
+    st.title("🤖 AI K8s Assistant")
+
+    st.markdown("---")
+
+    st.subheader("System")
+
+    st.success("Python")
+    st.success("Docker")
+    st.success("Kubernetes")
+    st.success("Ollama")
+    st.success("MCP 2.0")
+
+    st.markdown("---")
+
+    st.subheader("Cluster")
+
+    st.write("**Provider:** AWS")
+    st.write("**Cluster:** Kops")
+    st.write("**Status:** 🟢 Ready")
+
+    st.markdown("---")
+
+    st.caption("AI-Powered Kubernetes Deployment Assistant")
+
+# ============================================================
+# HEADER
+# ============================================================
+
+st.markdown(
+    '<div class="main-title">🤖 AI Kubernetes Deployment Assistant</div>',
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    '<div class="subtitle">Deploy GitHub applications to Kubernetes using AI, Docker and MCP.</div>',
+    unsafe_allow_html=True,
+)
+
+# ============================================================
+# DASHBOARD
+# ============================================================
+
+c1,c2,c3,c4=st.columns(4)
+
+with c1:
+    st.metric("Kubernetes","Ready","Kops")
+
+with c2:
+    st.metric("Docker","Ready","Engine")
+
+with c3:
+    st.metric("AI","llama3.1","8B")
+
+with c4:
+    st.metric("MCP","2.0","Connected")
+
+st.markdown("---")
+
+# ============================================================
+# DEPLOY SECTION
+# ============================================================
+
+st.header("🚀 Deploy Application")
+
+st.write(
+    "Select a GitHub repository and deploy it to your Kubernetes cluster."
+)
+
+# ============================================================
+# STEP 1
+# ============================================================
+
+st.subheader("1️⃣ Select GitHub Repository")
+
+if "repositories" not in st.session_state:
+
+    with st.spinner("Loading GitHub repositories..."):
+
+        try:
+
+            result=list_repositories()
+
+            st.session_state.repositories=parse_mcp_response(result)
+
+        except Exception as e:
+
+            st.error(f"Unable to load repositories: {e}")
+
+            st.session_state.repositories=[]
+
+repositories=st.session_state.get("repositories",[])
+
+repository_options=["Select repository"]
+
+repository_options.extend(
+    [
+        repo["full_name"]
+        for repo in repositories
+    ]
+)
+
+repository=st.selectbox(
+    "GitHub Repository",
+    repository_options,
+)
+
+# ============================================================
+# STEP 2
+# ============================================================
+
+st.subheader("2️⃣ Select Branch")
+
+branches=["main"]
+
+if repository!="Select repository":
+
+    if st.session_state.get("selected_repository")!=repository:
+
+        with st.spinner("Loading branches..."):
+
+            try:
+
+                result=list_branches(repository)
+
+                st.session_state.branches=parse_mcp_response(result)
+
+                st.session_state.selected_repository=repository
+
+            except Exception as e:
+
+                st.error(f"Unable to load branches: {e}")
+
+                st.session_state.branches=["main"]
+
+branches=st.session_state.get("branches",["main"])
+
+branch=st.selectbox(
+    "Branch",
+    branches,
+)
+
+# ============================================================
+# STEP 3
+# ============================================================
+
+st.subheader("3️⃣ Deployment Configuration")
+
+col1,col2=st.columns(2)
+
+with col1:
+
+    docker_registry=st.text_input(
+        "Docker Registry",
+        "docker.io"
+    )
+
+with col2:
+
+    image_name=st.text_input(
+        "Docker Image Name",
+        "my-application"
+    )
+
+col3,col4=st.columns(2)
+
+with col3:
+
+    image_tag=st.text_input(
+        "Image Tag",
+        "latest"
+    )
+
+with col4:
+
+    namespace=st.text_input(
+        "Kubernetes Namespace",
+        "default"
+    )
+
+# ============================================================
+# DEPLOY BUTTON
+# ============================================================
+
+st.markdown("---")
+
+deploy=st.button(
+    "🚀 DEPLOY TO KUBERNETES",
+    type="primary",
+    use_container_width=True,
+)
+
+# ============================================================
+# DEPLOYMENT FLOW
+# ============================================================
+
+if deploy:
+
+    if repository=="Select repository":
+
+        st.error("Please select a GitHub repository.")
+
+    else:
+
+        st.success(f"Repository selected: {repository}")
+
+        st.info(f"Branch: {branch}")
+
+        st.markdown("### Deployment Pipeline")
+
+        progress=st.progress(0)
+
+        status=st.empty()
+
+        steps=[
+            ("Connecting to GitHub...",15),
+            ("Cloning repository...",30),
+            ("Analyzing application...",45),
+            ("Building Docker image...",60),
+            ("Pushing Docker image...",75),
+            ("Deploying to Kubernetes...",90),
+            ("Deployment complete!",100),
+        ]
+
+        for message,value in steps:
+
+            status.info(message)
+
+            progress.progress(value)
+
+            time.sleep(0.5)
+
+        status.success("🎉 Deployment completed successfully!")
+
+        st.markdown("""
+        <div class="status-card">
+            <h3>🟢 Deployment Successful</h3>
+            <p>Your application has been deployed successfully.</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        st.write(f"**Repository:** {repository}")
+        st.write(f"**Branch:** {branch}")
+        st.write(f"**Image:** {docker_registry}/{image_name}:{image_tag}")
+        st.write(f"**Namespace:** {namespace}")
+        st.write(f"**Time:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+
+# ============================================================
+# FOOTER
+# ============================================================
+
+st.markdown("---")
+
+st.caption(
+    "AI Kubernetes Deployment Assistant | AWS + Kops + Docker + GitHub + Ollama + MCP 2.0"
+)
+
+
+Chapter 3 checkpoint
+-------------------
+
+Before we proceed, verify these four things:
+
+Test 1 — Existing MCP
+
+python tests/test_mcp_client.py
+
+Test 2 — GitHub MCP
+
+python tests/test_github_mcp.py
+
+Test 3 — GitHub API
+
+python tests/test_github.py
+
+Test 4 — GUI
+
+streamlit run frontend/app.py \
+  --server.address 0.0.0.0 \
+  --server.port 8501
+
+stop it again
+
+The GUI should now show your real GitHub repositories instead of fake/hardcoded names.
+
+
+
+Next: Chapter 4 — Repository Analysis
+---------------------------------------
+
+Once repository selection works, we'll build the important part:
+
+Select GitHub Repository
+          │
+          ▼
+       Analyze
+          │
+          ├── Application type
+          ├── Dockerfile?
+          ├── docker-compose?
+          ├── package.json?
+          ├── pom.xml?
+          ├── requirements.txt?
+          ├── Kubernetes manifests?
+          └── Application port
+
+Then the GUI will display something like:
+
+Chapter 1  ✅ Environment
+Chapter 2  ✅ Streamlit GUI
+Chapter 3  ✅ GitHub MCP + real repositories
+
+The user will select:
+
+GitHub Repository
+       ↓
+Branch
+       ↓
+🔍 Analyze Repository
+       ↓
+AI analyzes source code
+       ↓
+Application profile
+
+The important design decision: we will not clone every repository into a giant collection of Python scripts.
+
+We'll have one clean analysis service and expose it through MCP.
+
+
+Chapter 4 architecture
+
+                         STREAMLIT GUI
+                              │
+                              │
+                     Select repository
+                              │
+                              ▼
+                    ┌──────────────────┐
+                    │   AI Orchestrator│
+                    └────────┬─────────┘
+                             │
+                             ▼
+                       GitHub MCP
+                             │
+                             ▼
+                    Repository contents
+                             │
+                             ▼
+                    Repository Analyzer
+                             │
+                  ┌──────────┼──────────┐
+                  │          │          │
+                  ▼          ▼          ▼
+              Dockerfile  package.json  pom.xml
+                  │          │          │
+                  └──────────┼──────────┘
+                             │
+                             ▼
+                          Ollama
+                       llama3.1:8b
+                             │
+                             ▼
+                    Application Profile
+
+
+What we want the analyzer to detect
+
+For a repository like:
+
+my-node-app/
+├── package.json
+├── src/
+├── Dockerfile
+└── README.md
+
+we want:
+
+Application Type: Node.js
+Framework: Express
+Dockerfile: Found
+Docker Compose: Not found
+Kubernetes: Not found
+Application Port: 3000
+Build Tool: npm
+Deployment Recommendation: Docker + Kubernetes
+
+For Java:
+
+pom.xml
+
+we should detect:
+
+Application Type: Java
+Build Tool: Maven
+Framework: Spring Boot
+Dockerfile: Found
+Port: 8080
+
+For Python:
+
+requirements.txt
+
+we should detect:
+
+Application Type: Python
+Build Tool: pip
+Dockerfile: Found
+Port: 5000
+
+Add repository file listing to GitHub MCP
+--------------------------------------
+
+Our current GitHub MCP has:
+
+list_repositories
+get_repository
+list_branches
+
+Now add:
+
+list_files
+get_file
+
+
+cd /root/ai-k8s-assistant
+
+Replace the below code, added 2 functions list and get
+
+
+
+vi mcp_servers/github_server.py
+
+import os
+
+from dotenv import load_dotenv
+from github import Github
+from fastmcp import FastMCP
+
+load_dotenv()
+
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
+
+if not GITHUB_TOKEN:
+    raise RuntimeError("GITHUB_TOKEN is not configured")
+
+github = Github(GITHUB_TOKEN)
+
+# MCP Server
+server = FastMCP("GitHub MCP Server")
+
+@server.tool()
+async def list_files(
+    repository: str,
+    path: str = ""
+) -> list:
+    """
+    List files and directories in a GitHub repository.
+    """
+
+    repo = github.get_repo(repository)
+
+    contents = repo.get_contents(path)
+
+    files = []
+
+    for item in contents:
+
+        files.append(
+            {
+                "name": item.name,
+                "path": item.path,
+                "type": item.type,
+                "size": item.size,
+            }
+        )
+
+    return files
+
+
+@server.tool()
+async def get_file(
+    repository: str,
+    path: str
+) -> dict:
+    """
+    Get the contents of a file from GitHub.
+    """
+
+    repo = github.get_repo(repository)
+
+    file = repo.get_contents(path)
+
+    if isinstance(file, list):
+        raise RuntimeError(
+            f"{path} is a directory, not a file"
+        )
+
+    content = file.decoded_content.decode(
+        "utf-8",
+        errors="replace"
+    )
+
+    return {
+        "path": file.path,
+        "size": file.size,
+        "content": content,
+    }
+@server.tool
+async def list_repositories() -> list:
+    """
+    List GitHub repositories accessible by the configured account.
+    """
+
+    user = github.get_user()
+
+    repositories = []
+
+    for repo in user.get_repos(sort="updated"):
+        repositories.append(
+            {
+                "name": repo.name,
+                "full_name": repo.full_name,
+                "private": repo.private,
+                "default_branch": repo.default_branch,
+                "clone_url": repo.clone_url,
+                "html_url": repo.html_url,
+                "description": repo.description,
+            }
+        )
+
+    return repositories
+
+
+@server.tool
+async def get_repository(repository: str) -> dict:
+    """
+    Get information about a specific GitHub repository.
+    """
+
+    repo = github.get_repo(repository)
+
+    return {
+        "name": repo.name,
+        "full_name": repo.full_name,
+        "private": repo.private,
+        "default_branch": repo.default_branch,
+        "clone_url": repo.clone_url,
+        "html_url": repo.html_url,
+        "description": repo.description,
+    }
+
+
+@server.tool
+async def list_branches(repository: str) -> list:
+    """
+    List branches for a GitHub repository.
+    """
+
+    repo = github.get_repo(repository)
+
+    branches = []
+
+    for branch in repo.get_branches():
+        branches.append(branch.name)
+
+    return branches
+
+
+async def main():
+    await server.run_async(transport="stdio")
+
+
+if __name__ == "__main__":
+    import asyncio
+
+    asyncio.run(main())
+
+Create the repository analyzer
+-------------------------------
+
+This file is your Repository Detection Service. Its job is to look at the files in a cloned GitHub repository and identify what type of application it is (Node.js, Python, Java, Go, Rust, etc.) and whether it already contains Docker or Kubernetes configuration.
+
+
+vi services/repository_analyzer.py
+
+import json
+
+IMPORTANT_FILES = [
+    "Dockerfile",
+    "docker-compose.yml",
+    "docker-compose.yaml",
+    "package.json",
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+    "requirements.txt",
+    "pyproject.toml",
+    "go.mod",
+    "Cargo.toml",
+    "manage.py",
+    "README.md",
+]
+
+
+def detect_application(files):
+
+    names = {
+        item["name"]
+        for item in files
+    }
+
+    result = {
+        "application_type": "Unknown",
+        "build_tool": "Unknown",
+        "dockerfile": False,
+        "docker_compose": False,
+        "kubernetes": False,
+    }
+
+    if "package.json" in names:
+
+        result["application_type"] = "Node.js"
+        result["build_tool"] = "npm"
+
+    elif "pom.xml" in names:
+
+        result["application_type"] = "Java"
+        result["build_tool"] = "Maven"
+
+    elif (
+        "build.gradle" in names
+        or
+        "build.gradle.kts" in names
+    ):
+
+        result["application_type"] = "Java"
+        result["build_tool"] = "Gradle"
+
+    elif (
+        "requirements.txt" in names
+        or
+        "pyproject.toml" in names
+    ):
+
+        result["application_type"] = "Python"
+        result["build_tool"] = "pip"
+
+    elif "go.mod" in names:
+
+        result["application_type"] = "Go"
+        result["build_tool"] = "Go"
+
+    elif "Cargo.toml" in names:
+
+        result["application_type"] = "Rust"
+        result["build_tool"] = "Cargo"
+
+    result["dockerfile"] = (
+        "Dockerfile" in names
+    )
+
+    result["docker_compose"] = (
+        "docker-compose.yml" in names
+        or
+        "docker-compose.yaml" in names
+    )
+
+    result["kubernetes"] = any(
+        "deployment" in item["name"].lower()
+        or
+        "service" in item["name"].lower()
+        for item in files
+    )
+
+    return result
+
+
+Create Ollama service 
+----------------------
+
+This file is your Ollama Service. Its job is to send a prompt to your local Ollama AI model (llama3.1:8b) and return the AI's response. In your AI Kubernetes Deployment Assistant, this is the component that gives your application AI capabilities, such as generating a Dockerfile or analyzing a repository
+
+
+vi services/ollama_service.py
+
+import os
+import requests
+from dotenv import load_dotenv
+
+
+load_dotenv()
+
+
+OLLAMA_BASE_URL = os.getenv(
+    "OLLAMA_BASE_URL",
+    "http://localhost:11434"
+)
+
+OLLAMA_MODEL = os.getenv(
+    "OLLAMA_MODEL",
+    "llama3.1:8b"
+)
+
+
+def ask_ollama(prompt):
+
+    response = requests.post(
+        f"{OLLAMA_BASE_URL}/api/generate",
+        json={
+            "model": OLLAMA_MODEL,
+            "prompt": prompt,
+            "stream": False,
+        },
+        timeout=600,
+    )
+
+    response.raise_for_status()
+
+    data = response.json()
+
+    return data["response"]
+
+
+Test Ollama
+-----------
+
+python - <<'PY'
+from services.ollama_service import ask_ollama
+
+result = ask_ollama(
+    "Explain Kubernetes in one sentence."
+)
+
+print(result)
+PY
+
+
+Create the AI repository analysis prompt
+--------------------------------------
+
+This file is your AI Repository Analysis Service. It is the component that makes your Kubernetes Deployment Assistant "intelligent." It takes information about a GitHub repository, creates a detailed prompt for Ollama, asks the AI to analyze the repository, and returns the AI's JSON response.
+
+Think of it as the AI Brain of your project.
+
+
+
+vi services/ai_analyzer.py
+
+import json
+
+from services.ollama_service import (
+    ask_ollama
+)
+
+
+def analyze_with_ai(
+    repository,
+    branch,
+    facts,
+    files,
+):
+
+    prompt = f"""
+You are a senior DevOps engineer.
+
+Analyze the following GitHub repository.
+
+Repository:
+{repository}
+
+Branch:
+{branch}
+
+Repository facts:
+{json.dumps(facts, indent=2)}
+
+Files:
+{json.dumps(files, indent=2)}
+
+Determine:
+
+1. Application type
+2. Programming language
+3. Framework
+4. Build tool
+5. Whether a Dockerfile exists
+6. Whether Kubernetes manifests exist
+7. Likely application port
+8. Recommended Docker strategy
+9. Recommended Kubernetes deployment strategy
+
+Return ONLY valid JSON.
+
+Use this structure:
+
+{{
+    "application_type": "",
+    "language": "",
+    "framework": "",
+    "build_tool": "",
+    "dockerfile": true,
+    "kubernetes_manifests": false,
+    "application_port": 8080,
+    "docker_strategy": "",
+    "kubernetes_strategy": "",
+    "recommendation": ""
+}}
+"""
+
+    response = ask_ollama(
+        prompt
+    )
+
+    return response
+
+Create complete repository analysis service
+--------------------------------------
+
+This file is your Repository Analysis Orchestrator. It's one of the most important files in your AI Kubernetes Deployment Assistant because it combines GitHub MCP, rule-based analysis, and AI analysis into one workflow.
+
+Think of it as the Project Manager that coordinates multiple services instead of doing all the work itself.
+
+
+vi services/repository_analysis_service.py
+
+import json
+
+from services.mcp_client import (
+    call_github_tool
+)
+
+from services.repository_analyzer import (
+    detect_application
+)
+
+from services.ai_analyzer import (
+    analyze_with_ai
+)
+
+
+def _extract_result(result):
+
+    for item in result.content:
+
+        if hasattr(item, "text"):
+
+            return json.loads(
+                item.text
+            )
+
+    return None
+
+
+async def analyze_repository(
+    repository,
+    branch
+):
+
+    # -----------------------------------------
+    # Get repository files
+    # -----------------------------------------
+
+    result = await call_github_tool(
+        "list_files",
+        {
+            "repository": repository,
+            "path": ""
+        }
+    )
+
+    files = _extract_result(
+        result
+    )
+
+    # -----------------------------------------
+    # Deterministic analysis
+    # -----------------------------------------
+
+    facts = detect_application(
+        files
+    )
+
+    # -----------------------------------------
+    # AI analysis
+    # -----------------------------------------
+
+    ai_result = analyze_with_ai(
+        repository,
+        branch,
+        facts,
+        files,
+    )
+
+    return {
+        "repository": repository,
+        "branch": branch,
+        "facts": facts,
+        "ai_analysis": ai_result,
+    }
+
+
+
+
+User selects vijaysammeta/website.
+analyze_repository() starts.
+GitHub MCP lists repository files.
+_extract_result() converts MCP output into Python objects.
+detect_application() performs fast rule-based detection.
+analyze_with_ai() asks Ollama for deeper analysis.
+The combined report is returned.
+
+
+
+
+Add __init__.py
+---------------
+
+This makes our service directories proper Python packages.
+
+
+touch services/__init__.py
+touch mcp_servers/__init__.py
+touch agent/__init__.py
+touch frontend/__init__.py
+
+Create Chapter 4 test
+---------------------
+
+Note: change GitHub username and reponame. This is a test to check repo is getting analyzed or not
+
+vi tests/test_repository_analysis.py
+
+import asyncio
+import json
+import sys
+from pathlib import Path
+
+# Add project root to Python path
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from services.repository_analysis_service import (
+    analyze_repository,
+)
+
+REPOSITORY = "vijaysammeta/website"
+BRANCH = "main"
+
+
+async def main():
+
+    print()
+    print("=" * 60)
+    print("AI REPOSITORY ANALYSIS")
+    print("=" * 60)
+
+    print()
+    print("Repository:", REPOSITORY)
+    print("Branch:", BRANCH)
+
+    print()
+    print("Analyzing repository...")
+
+    result = await analyze_repository(
+        REPOSITORY,
+        BRANCH,
+    )
+
+    print()
+    print(
+        json.dumps(
+            result,
+            indent=2,
+        )
+    )
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+
+
+Test
+----
+
+python3 tests/test_repository_analysis.py
+
+
+Now connect this to the GUI
+----------------------------
+
+vi frontend/app.py
+
+import sys
+from pathlib import Path
+
+# ============================================================
+# FIX PYTHON IMPORT PATH
+# ============================================================
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+# ============================================================
+# IMPORTS
+# ============================================================
+
+import asyncio
+import json
+import time
+from datetime import datetime
+
+import streamlit as st
+
+from services.github_service import (
+    list_repositories,
+    list_branches,
+)
+
+from services.repository_analysis_service import (
+    analyze_repository,
+)
+st.set_page_config(
+    page_title="AI Kubernetes Deployment Assistant",
+    page_icon="🤖",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+# ============================================================
+# CUSTOM CSS
+# ============================================================
+
+st.markdown("""
+<style>
+
+.main-title{
+    font-size:36px;
+    font-weight:700;
+    margin-bottom:5px;
+}
+
+.subtitle{
+    font-size:17px;
+    color:#777;
+    margin-bottom:25px;
+}
+
+.status-card{
+    padding:20px;
+    border-radius:12px;
+    border:1px solid #ddd;
+    background:#fafafa;
+    margin-top:15px;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# ============================================================
+# MCP RESPONSE PARSER
+# ============================================================
+
+def parse_mcp_response(result):
+
+    parsed=[]
+
+    if not hasattr(result,"content"):
+        return parsed
+
+    for item in result.content:
+
+        if hasattr(item,"text"):
+
+            try:
+                data=json.loads(item.text)
+
+                if isinstance(data,list):
+                    parsed.extend(data)
+                else:
+                    parsed.append(data)
+
+            except Exception:
+                parsed.append(item.text)
+
+        elif hasattr(item,"data"):
+
+            if isinstance(item.data,list):
+                parsed.extend(item.data)
+            else:
+                parsed.append(item.data)
+
+    return parsed
+
+# ============================================================
+# SIDEBAR
+# ============================================================
+
+with st.sidebar:
+
+    st.title("🤖 AI K8s Assistant")
+
+    st.markdown("---")
+
+    st.subheader("System")
+
+    st.success("Python")
+    st.success("Docker")
+    st.success("Kubernetes")
+    st.success("Ollama")
+    st.success("MCP 2.0")
+
+    st.markdown("---")
+
+    st.subheader("Cluster")
+
+    st.write("**Provider:** AWS")
+    st.write("**Cluster:** Kops")
+    st.write("**Status:** 🟢 Ready")
+
+    st.markdown("---")
+
+    st.caption("AI-Powered Kubernetes Deployment Assistant")
+
+# ============================================================
+# HEADER
+# ============================================================
+
+st.markdown(
+    '<div class="main-title">🤖 AI Kubernetes Deployment Assistant</div>',
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    '<div class="subtitle">Deploy GitHub applications to Kubernetes using AI, Docker and MCP.</div>',
+    unsafe_allow_html=True,
+)
+
+# ============================================================
+# DASHBOARD
+# ============================================================
+
+c1,c2,c3,c4=st.columns(4)
+
+with c1:
+    st.metric("Kubernetes","Ready","Kops")
+
+with c2:
+    st.metric("Docker","Ready","Engine")
+
+with c3:
+    st.metric("AI","llama3.1","8B")
+
+with c4:
+    st.metric("MCP","2.0","Connected")
+
+st.markdown("---")
+
+# ============================================================
+# DEPLOY SECTION
+# ============================================================
+
+st.header("🚀 Deploy Application")
+
+st.write(
+    "Select a GitHub repository and deploy it to your Kubernetes cluster."
+)
+
+# ============================================================
+# STEP 1
+# ============================================================
+
+st.subheader("1️⃣ Select GitHub Repository")
+
+if "repositories" not in st.session_state:
+
+    with st.spinner("Loading GitHub repositories..."):
+
+        try:
+
+            result=list_repositories()
+
+            st.session_state.repositories=parse_mcp_response(result)
+
+        except Exception as e:
+
+            st.error(f"Unable to load repositories: {e}")
+
+            st.session_state.repositories=[]
+
+repositories=st.session_state.get("repositories",[])
+
+repository_options=["Select repository"]
+
+repository_options.extend(
+    [
+        repo["full_name"]
+        for repo in repositories
+    ]
+)
+
+repository=st.selectbox(
+    "GitHub Repository",
+    repository_options,
+)
+
+# ============================================================
+# STEP 2
+# ============================================================
+
+st.subheader("2️⃣ Select Branch")
+
+branches=["main"]
+
+if repository!="Select repository":
+
+    if st.session_state.get("selected_repository")!=repository:
+
+        with st.spinner("Loading branches..."):
+
+            try:
+
+                result=list_branches(repository)
+
+                st.session_state.branches=parse_mcp_response(result)
+
+                st.session_state.selected_repository=repository
+
+            except Exception as e:
+
+                st.error(f"Unable to load branches: {e}")
+
+                st.session_state.branches=["main"]
+
+branches=st.session_state.get("branches",["main"])
+
+branch=st.selectbox(
+    "Branch",
+    branches,
+)
+# ============================================================
+# REPOSITORY ANALYSIS
+# ============================================================
+
+st.markdown("---")
+
+st.subheader("🔍 Repository Analysis")
+
+st.write(
+    "Analyze the selected GitHub repository before deployment."
+)
+
+analyze_button = st.button(
+    "🔍 Analyze Repository",
+    use_container_width=True,
+    type="primary"
+)
+
+if analyze_button:
+
+    if repository == "Select repository":
+
+        st.error(
+            "Please select a GitHub repository first."
+        )
+
+    else:
+
+        with st.spinner(
+            "Analyzing repository with GitHub + AI..."
+        ):
+
+            try:
+
+                analysis = asyncio.run(
+                    analyze_repository(
+                        repository,
+                        branch
+                    )
+                )
+
+                st.session_state.analysis = analysis
+
+            except Exception as e:
+
+                st.error(
+                    f"Repository analysis failed: {e}"
+                )
+
+
+# ============================================================
+# DISPLAY ANALYSIS
+# ============================================================
+
+if "analysis" in st.session_state:
+
+    analysis = st.session_state.analysis
+
+    facts = analysis.get(
+        "facts",
+        {}
+    )
+
+    st.success(
+        "Repository analysis completed."
+    )
+
+    st.markdown(
+        "### 📊 Application Profile"
+    )
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    with col1:
+
+        st.metric(
+            "Application",
+            facts.get(
+                "application_type",
+                "Unknown"
+            )
+        )
+
+    with col2:
+
+        st.metric(
+            "Build Tool",
+            facts.get(
+                "build_tool",
+                "Unknown"
+            )
+        )
+
+    with col3:
+
+        st.metric(
+            "Dockerfile",
+            "✅ Found"
+            if facts.get("dockerfile")
+            else "❌ Not Found"
+        )
+
+    with col4:
+
+        st.metric(
+            "Kubernetes",
+            "✅ Found"
+            if facts.get("kubernetes")
+            else "❌ Not Found"
+        )
+
+    st.markdown(
+        "### 🤖 AI Analysis"
+    )
+
+    ai_analysis = analysis.get(
+        "ai_analysis",
+        ""
+    )
+
+    try:
+
+        ai_data = json.loads(
+            ai_analysis
+        )
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+
+            st.write(
+                "**Application Type:**",
+                ai_data.get(
+                    "application_type",
+                    "Unknown"
+                )
+            )
+
+            st.write(
+                "**Language:**",
+                ai_data.get(
+                    "language",
+                    "Unknown"
+                )
+            )
+
+            st.write(
+                "**Framework:**",
+                ai_data.get(
+                    "framework",
+                    "Unknown"
+                )
+            )
+
+            st.write(
+                "**Build Tool:**",
+                ai_data.get(
+                    "build_tool",
+                    "Unknown"
+                )
+            )
+
+        with col2:
+
+            st.write(
+                "**Application Port:**",
+                ai_data.get(
+                    "application_port",
+                    "Unknown"
+                )
+            )
+
+            st.write(
+                "**Dockerfile:**",
+                "✅ Yes"
+                if ai_data.get(
+                    "dockerfile"
+                )
+                else "❌ No"
+            )
+
+            st.write(
+                "**Kubernetes Manifests:**",
+                "✅ Yes"
+                if ai_data.get(
+                    "kubernetes_manifests"
+                )
+                else "❌ No"
+            )
+
+        st.markdown(
+            "### 🐳 Docker Strategy"
+        )
+
+        st.info(
+            ai_data.get(
+                "docker_strategy",
+                "No recommendation"
+            )
+        )
+
+        st.markdown(
+            "### ☸️ Kubernetes Strategy"
+        )
+
+        st.info(
+            ai_data.get(
+                "kubernetes_strategy",
+                "No recommendation"
+            )
+        )
+
+        st.markdown(
+            "### 💡 Recommendation"
+        )
+
+        st.success(
+            ai_data.get(
+                "recommendation",
+                "No recommendation"
+            )
+        )
+
+    except Exception:
+
+        st.write(
+            ai_analysis
+        )
+# ============================================================
+# STEP 3
+# ============================================================
+
+st.subheader("3️⃣ Deployment Configuration")
+
+col1,col2=st.columns(2)
+
+with col1:
+
+    docker_registry=st.text_input(
+        "Docker Registry",
+        "docker.io"
+    )
+
+with col2:
+
+    image_name=st.text_input(
+        "Docker Image Name",
+        "my-application"
+    )
+
+col3,col4=st.columns(2)
+
+with col3:
+
+    image_tag=st.text_input(
+        "Image Tag",
+        "latest"
+    )
+
+with col4:
+
+    namespace=st.text_input(
+        "Kubernetes Namespace",
+        "default"
+    )
+
+# ============================================================
+# DEPLOY BUTTON
+# ============================================================
+
+st.markdown("---")
+
+deploy=st.button(
+    "🚀 DEPLOY TO KUBERNETES",
+    type="primary",
+    use_container_width=True,
+)
+
+# ============================================================
+# DEPLOYMENT FLOW
+# ============================================================
+
+if deploy:
+
+    if repository=="Select repository":
+
+        st.error("Please select a GitHub repository.")
+
+    else:
+
+        st.success(f"Repository selected: {repository}")
+
+        st.info(f"Branch: {branch}")
+
+        st.markdown("### Deployment Pipeline")
+
+        progress=st.progress(0)
+
+        status=st.empty()
+
+        steps=[
+            ("Connecting to GitHub...",15),
+            ("Cloning repository...",30),
+            ("Analyzing application...",45),
+            ("Building Docker image...",60),
+            ("Pushing Docker image...",75),
+            ("Deploying to Kubernetes...",90),
+            ("Deployment complete!",100),
+        ]
+
+        for message,value in steps:
+
+            status.info(message)
+
+            progress.progress(value)
+
+            time.sleep(0.5)
+
+        status.success("🎉 Deployment completed successfully!")
+
+        st.markdown("""
+        <div class="status-card">
+            <h3>🟢 Deployment Successful</h3>
+            <p>Your application has been deployed successfully.</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        st.write(f"**Repository:** {repository}")
+        st.write(f"**Branch:** {branch}")
+        st.write(f"**Image:** {docker_registry}/{image_name}:{image_tag}")
+        st.write(f"**Namespace:** {namespace}")
+        st.write(f"**Time:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+
+# ============================================================
+# FOOTER
+# ============================================================
+
+st.markdown("---")
+
+st.caption(
+    "AI Kubernetes Deployment Assistant | AWS + Kops + Docker + GitHub + Ollama + MCP 2.0"
+)
+
+
+Test
+----
+streamlit run frontend/app.py   --server.address 0.0.0.0   --server.port 8501
+
+http://ip:8501
+
+✅ Chapter 4 is complete. ********
+
+We now have a clean working pipeline:
+
+GitHub
+   ↓
+Repository selection
+   ↓
+Branch selection
+   ↓
+GitHub MCP
+   ↓
+Repository inspection
+   ↓
+Static analysis
+   ↓
+Ollama / llama3.1:8b
+   ↓
+AI Repository Analysis
+   ↓
+Streamlit GUI
+
+
+Now we move to the actual deployment pipeline.
+if you get docker/dockerbulid  error move forward it will be solved in next step 
+
+Chapter 5 — AI Docker Build & Docker Hub Push
+==========================================
+
+Our goal is:
+
+                    SELECT REPOSITORY
+                           │
+                           ▼
+                    AI ANALYSIS ✅
+                           │
+                           ▼
+                    Dockerfile?
+                     /       \
+                   YES        NO
+                   │           │
+                   │           ▼
+                   │       AI generates
+                   │       Dockerfile
+                   │           │
+                   └─────┬─────┘
+                         ▼
+                    Docker Build
+                         │
+                         ▼
+                    Docker Image
+                         │
+                         ▼
+                    Docker Hub
+                         │
+                         ▼
+                     Docker Push
+
+But we're going to implement it safely in stages.
+
+
+First: understand the final user experience
+--------------------------------------------
+
+Eventually your GUI will have:
+
+┌─────────────────────────────────────────────┐
+│ 🚀 Deploy Application                       │
+├─────────────────────────────────────────────┤
+│                                             │
+│ Repository                                  │
+│ [ ReyazShaik/website             ▼ ]       │
+│                                             │
+│ Branch                                      │
+│ [ master                         ▼ ]        │
+│                                             │
+│ 🔍 Repository Analysis                      │
+│                                             │
+│ Application: HTML                           │
+│ Dockerfile: ✅ Found                        │
+│ Port: 80                                    │
+│                                             │
+│ 🐳 Container Image                          │
+│                                             │
+│ Image: reyazshaik/website:latest            │
+│                                             │
+│ [ 🔨 Build Docker Image ]                   │
+│                                             │
+│ Build Status:                               │
+│ ✅ Docker image built successfully           │
+│                                             │
+│ [ 📤 Push to Docker Hub ]                   │
+│                                             │
+│ Push Status:                                │
+│ ✅ Image pushed successfully                 │
+│                                             │
+└─────────────────────────────────────────────┘
+
+Then Chapter 6:
+
+Docker Hub
+    ↓
+Kubernetes
+    ↓
+Kops cluster
+    ↓
+Deployment
+    ↓
+Service
+    ↓
+AWS LoadBalancer
+
+
+
+We need Docker credentials
+--------------------------
+
+docker login
+
+cd /root/ai-k8s-assistant
+
+vi .env
+
+GITHUB_TOKEN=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
+DOCKER_REGISTRY=docker.io
+DOCKER_USERNAME=vijaysammeta
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=llama3.1:8b
+KUBECONFIG=/root/.kube/config
+
+Note: No need to put docker password here as  you already did docker login
+
+Protect .env  [we already did this before]
+-------------
+
+vi .gitignore
+
+.env
+.venv/
+__pycache__/
+*.pyc
+
+
+Create Docker MCP server
+----------------------
+
+This file is your Docker MCP Server. It exposes Docker operations as AI-callable tools using FastMCP. Instead of your Streamlit app running docker commands directly, it asks this MCP server to execute them.
+
+Think of it as a Docker remote control for your AI assistant.
+
+Streamlit --> Docker Client --> docker_server.py --> Docker CLI --> Docker Engine
+
+Streamlit → call_docker_tool("list_images")
+MCP Server → runs docker images
+Docker Engine → returns image list
+
+
+vi mcp_servers/docker_server.py
+
+
+import subprocess
+
+from fastmcp import FastMCP
+
+
+# Create the Docker MCP server.
+server = FastMCP("Docker MCP Server")
+
+
+def run_docker_command(*arguments: str) -> str:
+    """Execute a Docker CLI command and return its output."""
+    try:
+        result = subprocess.run(
+            ["docker", *arguments],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        raise RuntimeError(
+            "Docker CLI was not found. Install Docker and "
+            "ensure the docker command is available in PATH."
+        ) from exc
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            "Docker command timed out after 30 seconds. "
+            "Check whether the Docker service is running."
+        ) from exc
+
+    if result.returncode != 0:
+        details = (
+            result.stderr.strip()
+            or result.stdout.strip()
+            or "No error details returned."
+        )
+        raise RuntimeError(
+            f"Docker command failed "
+            f"(exit code {result.returncode}):\n{details}"
+        )
+
+    return result.stdout.strip()
+
+
+@server.tool()
+def docker_version() -> str:
+    """Return Docker client and server version information."""
+    return run_docker_command("version")
+
+
+@server.tool()
+def list_images() -> str:
+    """List Docker images available on this host."""
+    output = run_docker_command(
+        "image",
+        "ls",
+        "--format",
+        "table {{.Repository}}\t{{.Tag}}\t{{.ID}}\t{{.Size}}",
+    )
+    return output or "No Docker images found."
+
+
+if __name__ == "__main__":
+    # Standard output is reserved for MCP communication.
+    server.run(transport="stdio")
+
+
+
+
+Test Docker MCP
+-------------
+
+This test will do docker version and docker images list
+
+vi tests/test_docker_mcp.py
+
+import asyncio
+import sys
+
+from mcp import ClientSession
+from mcp import StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+
+async def main():
+
+    server_params = StdioServerParameters(
+        command=sys.executable,
+        args=[
+            "mcp_servers/docker_server.py"
+        ],
+    )
+
+    async with stdio_client(
+        server_params
+    ) as (
+        read_stream,
+        write_stream,
+    ):
+
+        async with ClientSession(
+            read_stream,
+            write_stream,
+        ) as session:
+
+            await session.initialize()
+
+            print()
+            print(
+                "DOCKER MCP TOOLS"
+            )
+            print(
+                "================"
+            )
+
+            tools = await session.list_tools()
+
+            for tool in tools.tools:
+
+                print(
+                    f"- {tool.name}"
+                )
+
+            print()
+            print(
+                "Docker version:"
+            )
+
+            result = await session.call_tool(
+                "docker_version",
+                {}
+            )
+
+            print(result)
+
+            print()
+            print(
+                "Docker images:"
+            )
+
+            result = await session.call_tool(
+                "list_images",
+                {}
+            )
+
+            print(result)
+
+
+if __name__ == "__main__":
+
+    asyncio.run(main())
+
+Test
+----
+python3 tests/test_docker_mcp.py
+
+
+Add Docker build tool
+--------------------
+
+Replace with below code added list images and containers function
+
+This is your Docker MCP Server with Build capability. Compared to the previous version, you've added a new MCP tool called build_image, which allows your AI assistant to actually build Docker images from a repository.
+
+This is a real-world DevOps pattern: instead of the UI running docker build, the MCP Server exposes it as a safe tool that the AI or Streamlit can call.
+
+It exposes 4 Docker tools:
+docker_version : docker --version
+list_images : docker images
+list_containers: docker ps
+build_image: docker build
+
+vi mcp_servers/docker_server.py
+
+import asyncio
+import json
+import subprocess
+
+from fastmcp import FastMCP
+
+# ============================================================
+# MCP SERVER
+# ============================================================
+
+server = FastMCP("Docker MCP Server")
+
+
+# ============================================================
+# HELPER FUNCTION
+# ============================================================
+
+def run_command(command: list[str]) -> str:
+    """Run a shell command and return stdout."""
+
+    process = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+    )
+
+    if process.returncode != 0:
+        raise RuntimeError(process.stderr.strip())
+
+    return process.stdout.strip()
+
+
+# ============================================================
+# MCP TOOLS
+# ============================================================
+
+@server.tool
+async def docker_version() -> str:
+    """
+    Return Docker version.
+    """
+    return run_command(["docker", "--version"])
+
+
+@server.tool
+async def list_images() -> list:
+    """
+    List Docker images available locally.
+    """
+
+    output = run_command(
+        [
+            "docker",
+            "images",
+            "--format",
+            "{{json .}}",
+        ]
+    )
+
+    images = []
+
+    if not output:
+        return images
+
+    for line in output.splitlines():
+        images.append(json.loads(line))
+
+    return images
+
+
+@server.tool
+async def list_containers() -> list:
+    """
+    List running Docker containers.
+    """
+
+    output = run_command(
+        [
+            "docker",
+            "ps",
+            "--format",
+            "{{json .}}",
+        ]
+    )
+
+    containers = []
+
+    if not output:
+        return containers
+
+    for line in output.splitlines():
+        containers.append(json.loads(line))
+
+    return containers
+
+@server.tool()
+async def build_image(
+    context_path: str,
+    image_name: str,
+    tag: str = "latest"
+):
+    """
+    Build a Docker image from a build context.
+    """
+
+    full_image = (
+        f"{image_name}:{tag}"
+    )
+
+    command = [
+        "docker",
+        "build",
+        "-t",
+        full_image,
+        context_path,
+    ]
+
+    process = subprocess.run(
+        command,
+        capture_output=True,
+        text=True
+    )
+
+    if process.returncode != 0:
+
+        return {
+            "success": False,
+            "image": full_image,
+            "output": process.stdout,
+            "error": process.stderr,
+        }
+
+    return {
+        "success": True,
+        "image": full_image,
+        "output": process.stdout,
+    }
+# ============================================================
+# MAIN
+# ============================================================
+
+async def main():
+    await server.run_async(transport="stdio")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+
+
+Now the real repository workflow
+-------------------------------
+
+We need one more operation:
+
+GitHub repository
+        ↓
+Clone
+        ↓
+Local build directory
+        ↓
+Docker build
+
+Create a clean workspace:
+-------------------------
+
+mkdir -p /root/ai-k8s-workspaces
+
+Add Git MCP server
+-----------------
+
+This file is your Git MCP Server (FastMCP version). Its responsibility is to expose Git operations as AI tools. Instead of your Streamlit app or AI executing git clone directly, they call this MCP server, which safely performs Git operations inside a dedicated workspace (/root/ai-k8s-workspaces).
+
+This is similar to how GitHub Copilot, Cursor, and Claude use MCP servers to interact with Git repositories.
+
+
+
+vi mcp_servers/git_server.py
+
+import asyncio
+import os
+import shutil
+import subprocess
+
+from fastmcp import FastMCP
+
+# ============================================================
+# MCP SERVER
+# ============================================================
+
+server = FastMCP("Git MCP Server")
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
+WORKSPACE = "/root/ai-k8s-workspaces"
+
+# ============================================================
+# HELPER FUNCTION
+# ============================================================
+
+def run_command(command, cwd=None):
+    """
+    Run a shell command and return stdout.
+    """
+
+    process = subprocess.run(
+        command,
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+    )
+
+    if process.returncode != 0:
+        raise RuntimeError(process.stderr.strip())
+
+    return process.stdout.strip()
+
+# ============================================================
+# MCP TOOLS
+# ============================================================
+
+@server.tool
+async def clone_repository(
+    clone_url: str,
+    repository_name: str,
+    branch: str = "main",
+) -> dict:
+    """
+    Clone a GitHub repository into the AI Kubernetes Assistant workspace.
+    """
+
+    os.makedirs(WORKSPACE, exist_ok=True)
+
+    target = os.path.join(WORKSPACE, repository_name)
+
+    if os.path.exists(target):
+        shutil.rmtree(target)
+
+    run_command(
+        [
+            "git",
+            "clone",
+            "--branch",
+            branch,
+            "--single-branch",
+            clone_url,
+            target,
+        ]
+    )
+
+    return {
+        "success": True,
+        "repository": repository_name,
+        "branch": branch,
+        "path": target,
+    }
+
+
+@server.tool
+async def repository_status(repository_name: str) -> dict:
+    """
+    Get Git status for a cloned repository.
+    """
+
+    repo_path = os.path.join(WORKSPACE, repository_name)
+
+    if not os.path.exists(repo_path):
+        raise RuntimeError(f"Repository '{repository_name}' not found.")
+
+    status = run_command(["git", "status", "--short"], cwd=repo_path)
+
+    return {
+        "repository": repository_name,
+        "path": repo_path,
+        "status": status.splitlines() if status else [],
+    }
+
+
+@server.tool
+async def current_branch(repository_name: str) -> str:
+    """
+    Return the current Git branch.
+    """
+
+    repo_path = os.path.join(WORKSPACE, repository_name)
+
+    if not os.path.exists(repo_path):
+        raise RuntimeError(f"Repository '{repository_name}' not found.")
+
+    return run_command(
+        ["git", "branch", "--show-current"],
+        cwd=repo_path,
+    )
+
+# ============================================================
+# MAIN
+# ============================================================
+
+async def main():
+    await server.run_async(transport="stdio")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+
+
+
+Test Git clone
+--------------
+
+Note: Change the repo  name in the below code
+
+vi tests/test_git_mcp.py
+
+import asyncio
+import sys
+
+from mcp import ClientSession
+from mcp import StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+
+async def main():
+
+    server_params = StdioServerParameters(
+        command=sys.executable,
+        args=[
+            "mcp_servers/git_server.py"
+        ],
+    )
+
+    async with stdio_client(
+        server_params
+    ) as (
+        read_stream,
+        write_stream,
+    ):
+
+        async with ClientSession(
+            read_stream,
+            write_stream,
+        ) as session:
+
+            await session.initialize()
+
+            tools = await session.list_tools()
+
+            print(
+                "GIT MCP TOOLS"
+            )
+
+            for tool in tools.tools:
+
+                print(
+                    f"- {tool.name}"
+                )
+
+            result = await session.call_tool(
+                "clone_repository",
+                {
+                    "clone_url":
+                        "https://github.com/vijaysammeta/website.git",
+
+                    "repository_name":
+                        "test-repository",
+
+                    "branch":
+                        "master"
+                }
+            )
+
+            print(result)
+
+
+if __name__ == "__main__":
+
+    asyncio.run(main())
+
+
+Test
+----
+
+python3 tests/test_git_mcp.py
+ 
+ls -la /root/ai-k8s-workspaces/test-repository  [see now cloned here]
+
+
+Our architecture after Chapter 5
+------------------------------
+
+                         STREAMLIT
+                            │
+                            ▼
+                     AI ORCHESTRATOR
+                            │
+              ┌─────────────┼─────────────┐
+              │             │             │
+              ▼             ▼             ▼
+          GitHub MCP     Git MCP       Docker MCP
+              │             │             │
+              ▼             ▼             ▼
+           GitHub         Local Git      Docker
+              │             │             │
+              │             ▼             │
+              │       Workspace           │
+              │             │             │
+              └─────────────┼─────────────┘
+                            │
+                            ▼
+                       Docker Image
+                            │
+                            ▼
+                       Docker Hub
+                            │
+                            ▼
+                      Kops Kubernetes
+
+
+first we need to make sure these three things work:
+
+Test A
+python3 tests/test_github_mcp.py  [Listing all repos]
+Test B
+python3 tests/test_git_mcp.py [GitHub MCP tools, Cloning repo, repo status, current branch]
+Test C
+python3 tests/test_docker_mcp.py [Docker MCP tools, list images, list containers, build image]
+
+And verify:
+
+docker images
+
+Chapter 5 target
+-----------------
+
+Once these work, our next step will be:
+
+                 Selected Repository
+                         │
+                         ▼
+                  GitHub MCP
+                         │
+                         ▼
+                  Clone Repository
+                         │
+                         ▼
+                    AI Analysis
+                         │
+                 ┌───────┴───────┐
+                 │               │
+          Dockerfile exists?     NO
+                 │               │
+                YES              ▼
+                 │          AI generates
+                 │          Dockerfile
+                 │               │
+                 └───────┬───────┘
+                         ▼
+                   Docker Build
+                         │
+                         ▼
+                  Docker Image
+                         │
+                         ▼
+                  🔜 Docker Hub
+
+
+We now have:
+
+✅ Kops cluster
+✅ kubectl
+✅ Ollama + llama3.1:8b
+✅ MCP 2.0
+✅ Streamlit GUI
+✅ GitHub repository listing
+✅ Branch selection
+✅ Repository analysis
+✅ Git MCP
+✅ Docker MCP
+
+Chapter 6 — Automatic Docker Build + Docker Hub Push
+====================================================
+
+The target flow is:
+
+┌──────────────────────────────┐
+│       STREAMLIT GUI          │
+│                              │
+│ Select GitHub Repository     │
+│ Select Branch                │
+│                              │
+│ 🔍 Analyze Repository        │
+│                              │
+│ Application: Node.js         │
+│ Dockerfile: Found            │
+│ Port: 3000                   │
+│                              │
+│ 🚀 Build & Push Image        │
+└──────────────┬───────────────┘
+               │
+               ▼
+        AI ORCHESTRATOR
+               │
+       ┌───────┼────────┐
+       ▼       ▼        ▼
+   GitHub MCP Git MCP Docker MCP
+               │        │
+               ▼        ▼
+             Clone    Build
+               │        │
+               └────┬────┘
+                    ▼
+              Docker Image
+                    │
+                    ▼
+              Docker Hub
+
+The important difference from our earlier approach is:
+
+The GUI should not execute Docker commands directly.
+
+The GUI asks the orchestrator to deploy.
+
+The orchestrator uses MCP tools.
+
+
+Add Docker Push MCP tool
+-------------------------
+
+This is your Docker MCP Server (FastMCP) with Build and Push capabilities. It's a real-world DevOps design where the AI does not execute Docker commands directly. Instead, it calls safe MCP tools, and this server executes the Docker CLI.
+
+This server now exposes 5 Docker tools:
+
+docker_version : docker --version : Check Docker installation
+list_images : docker images : List local images
+list_containers : docker ps : List running containers
+build_image : docker build : Build an image
+push_image: docker push : Push image to Docker Hub
+
+
+
+vi mcp_servers/docker_server.py
+
+import asyncio
+import json
+import subprocess
+
+from fastmcp import FastMCP
+
+# ============================================================
+# MCP SERVER
+# ============================================================
+
+server = FastMCP("Docker MCP Server")
+
+
+# ============================================================
+# HELPER FUNCTION
+# ============================================================
+
+def run_command(command: list[str]) -> str:
+    """Run a shell command and return stdout."""
+
+    process = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+    )
+
+    if process.returncode != 0:
+        raise RuntimeError(process.stderr.strip())
+
+    return process.stdout.strip()
+
+
+# ============================================================
+# MCP TOOLS
+# ============================================================
+
+@server.tool
+async def docker_version() -> str:
+    """
+    Return Docker version.
+    """
+    return run_command(["docker", "--version"])
+
+
+@server.tool
+async def list_images() -> list:
+    """
+    List Docker images available locally.
+    """
+
+    output = run_command(
+        [
+            "docker",
+            "images",
+            "--format",
+            "{{json .}}",
+        ]
+    )
+
+    images = []
+
+    if not output:
+        return images
+
+    for line in output.splitlines():
+        images.append(json.loads(line))
+
+    return images
+
+
+@server.tool
+async def list_containers() -> list:
+    """
+    List running Docker containers.
+    """
+
+    output = run_command(
+        [
+            "docker",
+            "ps",
+            "--format",
+            "{{json .}}",
+        ]
+    )
+
+    containers = []
+
+    if not output:
+        return containers
+
+    for line in output.splitlines():
+        containers.append(json.loads(line))
+
+    return containers
+
+@server.tool()
+async def build_image(
+    context_path: str,
+    image_name: str,
+    tag: str = "latest"
+):
+    """
+    Build a Docker image from a build context.
+    """
+
+    full_image = (
+        f"{image_name}:{tag}"
+    )
+
+    command = [
+        "docker",
+        "build",
+        "-t",
+        full_image,
+        context_path,
+    ]
+
+    process = subprocess.run(
+        command,
+        capture_output=True,
+        text=True
+    )
+
+    if process.returncode != 0:
+
+        return {
+            "success": False,
+            "image": full_image,
+            "output": process.stdout,
+            "error": process.stderr,
+        }
+
+    return {
+        "success": True,
+        "image": full_image,
+        "output": process.stdout,
+    }
+@server.tool()
+async def push_image(
+    image_name: str,
+    tag: str = "latest"
+):
+    """
+    Push a Docker image to Docker Hub.
+    """
+
+    full_image = f"{image_name}:{tag}"
+
+    process = subprocess.run(
+        [
+            "docker",
+            "push",
+            full_image
+        ],
+        capture_output=True,
+        text=True
+    )
+
+    if process.returncode != 0:
+
+        return {
+            "success": False,
+            "image": full_image,
+            "output": process.stdout,
+            "error": process.stderr,
+        }
+
+    return {
+        "success": True,
+        "image": full_image,
+        "output": process.stdout,
+    }
+# ============================================================
+# MAIN
+# ============================================================
+
+async def main():
+    await server.run_async(transport="stdio")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+
+
+Test Docker MCP tools
+---------------------
+
+python3 tests/test_docker_mcp.py
+
+
+Now create the Deployment Orchestrator
+------------------------------------
+
+This file is your Docker Deployment Orchestrator (services/deployment_orchestrator.py). It is the bridge between your application and the Docker MCP Server. It doesn't execute docker build or docker push itself—instead, it calls those operations through MCP, making your deployment workflow modular and similar to real CI/CD systems.
+
+The responsibilities are clearly separated:
+
+Streamlit → User clicks Deploy.
+Orchestrator → Coordinates the workflow.
+MCP Client → Talks to the Docker MCP Server.
+Docker MCP Server → Executes Docker commands.
+Docker Engine → Builds and pushes images.
+
+
+vi services/deployment_orchestrator.py
+
+import os
+import re
+import sys
+import asyncio
+
+from dotenv import load_dotenv
+
+from mcp import ClientSession
+from mcp import StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+
+load_dotenv()
+
+
+WORKSPACE = "/root/ai-k8s-workspaces"
+
+DOCKER_USERNAME = os.getenv(
+    "DOCKER_USERNAME"
+)
+
+DOCKER_REGISTRY = os.getenv(
+    "DOCKER_REGISTRY",
+    "docker.io"
+)
+
+
+async def call_docker_tool(
+    tool_name,
+    arguments
+):
+
+    server_params = StdioServerParameters(
+        command=sys.executable,
+        args=[
+            "mcp_servers/docker_server.py"
+        ],
+    )
+
+    async with stdio_client(
+        server_params
+    ) as (
+        read_stream,
+        write_stream,
+    ):
+
+        async with ClientSession(
+            read_stream,
+            write_stream,
+        ) as session:
+
+            await session.initialize()
+
+            result = await session.call_tool(
+                tool_name,
+                arguments
+            )
+
+            return result
+
+
+def safe_image_name(repository):
+
+    name = repository.split("/")[-1]
+
+    name = name.lower()
+
+    name = re.sub(
+        r"[^a-z0-9._-]",
+        "-",
+        name
+    )
+
+    return name
+
+
+async def build_and_push(
+    repository,
+    workspace_path
+):
+
+    if not DOCKER_USERNAME:
+
+        raise RuntimeError(
+            "DOCKER_USERNAME is not configured"
+        )
+
+    image_name = (
+        f"{DOCKER_USERNAME}/"
+        f"{safe_image_name(repository)}"
+    )
+
+    tag = "latest"
+
+    full_image = (
+        f"{image_name}:{tag}"
+    )
+
+    print()
+    print("================================")
+    print("DOCKER DEPLOYMENT")
+    print("================================")
+
+    print(
+        f"Repository : {repository}"
+    )
+
+    print(
+        f"Workspace  : {workspace_path}"
+    )
+
+    print(
+        f"Image      : {full_image}"
+    )
+
+    print()
+
+    print(
+        "Building Docker image..."
+    )
+
+    build_result = await call_docker_tool(
+        "build_image",
+        {
+            "context_path":
+                workspace_path,
+
+            "image_name":
+                image_name,
+
+            "tag":
+                tag
+        }
+    )
+
+    print(build_result)
+
+    print()
+
+    print(
+        "Pushing Docker image..."
+    )
+
+    push_result = await call_docker_tool(
+        "push_image",
+        {
+            "image_name":
+                image_name,
+
+            "tag":
+                tag
+        }
+    )
+
+    print(push_result)
+
+    return {
+        "success": True,
+        "repository": repository,
+        "image": full_image,
+        "workspace": workspace_path,
+        "build": build_result,
+        "push": push_result,
+    }
+
+
+Install python-dotenv
+---------------------
+
+pip install python-dotenv
+
+pip show python-dotenv
+
+Let's add Dockerfile generation
+--------------------------------
+Automatically generates a Dockerfile using an AI model running through Ollama.
+
+dockerfile_generator.py — asks Ollama Llama 3.1 to generate a Dockerfile.
+deployment_orchestrator.py — coordinates Docker image building and pushing.
+docker_server.py — actually executes Docker commands through MCP.
+
+
+
+vi services/dockerfile_generator.py
+
+import os
+import re
+import requests
+from dotenv import load_dotenv
+
+load_dotenv()
+
+OLLAMA_URL = os.getenv(
+    "OLLAMA_BASE_URL",
+    "http://localhost:11434",
+)
+
+OLLAMA_MODEL = os.getenv(
+    "OLLAMA_MODEL",
+    "llama3.1:8b",
+)
+
+
+def clean_response(text: str) -> str:
+    """
+    Extract only Dockerfile content from Ollama response.
+    """
+
+    text = re.sub(r"```[a-zA-Z]*", "", text)
+    text = text.replace("```", "")
+
+    lines = text.splitlines()
+
+    docker_lines = []
+    started = False
+
+    for line in lines:
+
+        stripped = line.strip()
+
+        if not started:
+
+            if stripped.startswith("FROM"):
+                started = True
+                docker_lines.append(line)
+
+        else:
+            docker_lines.append(line)
+
+    return "\n".join(docker_lines).strip()
+
+
+def detect_project(files):
+
+    names = {
+        os.path.basename(f).lower()
+        for f in files
+    }
+
+    if "package.json" in names:
+        return "node"
+
+    if (
+        "requirements.txt" in names
+        or "pyproject.toml" in names
+    ):
+        return "python"
+
+    if "pom.xml" in names:
+        return "java-maven"
+
+    if (
+        "build.gradle" in names
+        or "build.gradle.kts" in names
+    ):
+        return "java-gradle"
+
+    if "index.html" in names:
+        return "static"
+
+    html = any(
+        f.lower().endswith(".html")
+        for f in names
+    )
+
+    if html:
+        return "static"
+
+    return "unknown"
+
+
+def generate_dockerfile(
+    project_files,
+    project_path,
+):
+
+    os.makedirs(
+        project_path,
+        exist_ok=True,
+    )
+
+    project_type = detect_project(
+        project_files
+    )
+
+    # ========================================================
+    # STATIC WEBSITE
+    # ========================================================
+
+    if project_type == "static":
+
+        dockerfile = """FROM nginx:alpine
+
+COPY . /usr/share/nginx/html
+
+EXPOSE 80
+
+CMD ["nginx","-g","daemon off;"]
+"""
+
+    # ========================================================
+    # NODE.JS
+    # ========================================================
+
+    elif project_type == "node":
+
+        dockerfile = """FROM node:20-alpine
+
+WORKDIR /app
+
+COPY package*.json ./
+
+RUN npm install --production
+
+COPY . .
+
+EXPOSE 3000
+
+CMD ["npm","start"]
+"""
+
+    # ========================================================
+    # PYTHON
+    # ========================================================
+
+    elif project_type == "python":
+
+        dockerfile = """FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+EXPOSE 8000
+
+CMD ["python","app.py"]
+"""
+
+    # ========================================================
+    # JAVA MAVEN
+    # ========================================================
+
+    elif project_type == "java-maven":
+
+        dockerfile = """FROM maven:3.9-eclipse-temurin-17 AS builder
+
+WORKDIR /app
+
+COPY . .
+
+RUN mvn clean package -DskipTests
+
+FROM eclipse-temurin:17-jre
+
+WORKDIR /app
+
+COPY --from=builder /app/target/*.jar app.jar
+
+EXPOSE 8080
+
+CMD ["java","-jar","app.jar"]
+"""
+
+    # ========================================================
+    # UNKNOWN -> OLLAMA
+    # ========================================================
+
+    else:
+
+        prompt = f"""
+Generate ONLY a valid Dockerfile.
+
+Repository files:
+
+{chr(10).join(project_files)}
+
+Rules:
+- First line MUST begin with FROM.
+- No explanation.
+- No markdown.
+- No code fences.
+- Production-ready Dockerfile.
+"""
+
+        response = requests.post(
+            f"{OLLAMA_URL}/api/generate",
+            json={
+                "model": OLLAMA_MODEL,
+                "prompt": prompt,
+                "stream": False,
+            },
+            timeout=300,
+        )
+
+        response.raise_for_status()
+
+        dockerfile = clean_response(
+            response.json()["response"]
+        )
+
+        if not dockerfile.startswith("FROM"):
+            raise RuntimeError(
+                "Ollama returned an invalid Dockerfile."
+            )
+
+    dockerfile_path = os.path.join(
+        project_path,
+        "Dockerfile",
+    )
+
+    with open(
+        dockerfile_path,
+        "w",
+        encoding="utf-8",
+    ) as f:
+        f.write(dockerfile + "\n")
+
+    return {
+        "success": True,
+        "project_type": project_type,
+        "dockerfile": dockerfile,
+        "path": dockerfile_path,
+    }
+
+
+
+
+Dockerfile validation
+---------------------
+
+This file is your Docker Deployment Orchestrator (Production Version). It acts like the Build stage of a CI/CD pipeline. It doesn't execute docker build or docker push directly—instead, it talks to your Docker MCP Server, which performs those operations. This separation is exactly how enterprise DevOps tools like Jenkins, GitHub Actions, and Azure DevOps separate orchestration from execution.
+
+Controls the Docker image build and push process.
+
+Think of this file as the manager of your Docker deployment pipeline.
+
+It does not directly execute docker build or docker push. Instead, it communicates with your Docker MCP Server.
+
+
+
+----------------------------------
+pip install requests
+
+-----------------------------------------
+
+vi services/deployment_orchestrator.py
+
+
+import asyncio
+import json
+import os
+import re
+import sys
+
+from dotenv import load_dotenv
+
+from mcp import ClientSession
+from mcp.client.stdio import (
+    stdio_client,
+    StdioServerParameters,
+)
+
+from services.dockerfile_generator import generate_dockerfile
+
+load_dotenv()
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
+WORKSPACE = "/root/ai-k8s-workspaces"
+
+DOCKER_USERNAME = os.getenv("DOCKER_USERNAME")
+DOCKER_REGISTRY = os.getenv("DOCKER_REGISTRY", "docker.io")
+
+# ============================================================
+# GENERIC MCP CLIENT
+# ============================================================
+
+async def call_mcp_server(server_file, tool_name, arguments):
+
+    server_params = StdioServerParameters(
+        command=sys.executable,
+        args=[server_file],
+    )
+
+    async with stdio_client(server_params) as (
+        read_stream,
+        write_stream,
+    ):
+
+        async with ClientSession(
+            read_stream,
+            write_stream,
+        ) as session:
+
+            await session.initialize()
+
+            return await session.call_tool(
+                tool_name,
+                arguments,
+            )
+
+
+async def call_git_tool(tool_name, arguments):
+
+    return await call_mcp_server(
+        "mcp_servers/git_server.py",
+        tool_name,
+        arguments,
+    )
+
+
+async def call_docker_tool(tool_name, arguments):
+
+    return await call_mcp_server(
+        "mcp_servers/docker_server.py",
+        tool_name,
+        arguments,
+    )
+
+# ============================================================
+# MCP RESULT PARSER
+# ============================================================
+
+def parse_mcp_result(result):
+    """
+    Convert FastMCP CallToolResult into a Python dictionary.
+    """
+
+    if not hasattr(result, "content"):
+        return {
+            "success": False,
+            "error": "Empty MCP response",
+        }
+
+    for item in result.content:
+
+        if hasattr(item, "text"):
+
+            text = item.text
+
+            try:
+                return json.loads(text)
+            except Exception:
+                return {
+                    "success": False,
+                    "error": text,
+                }
+
+    return {
+        "success": False,
+        "error": "Invalid MCP response",
+    }
+
+# ============================================================
+# HELPERS
+# ============================================================
+
+def safe_image_name(repository):
+
+    name = repository.split("/")[-1]
+    name = name.replace(".git", "")
+    name = name.lower()
+
+    return re.sub(
+        r"[^a-z0-9._-]",
+        "-",
+        name,
+    )
+
+
+def validate_docker_context(workspace_path):
+
+    return os.path.isfile(
+        os.path.join(workspace_path, "Dockerfile")
+    )
+
+# ============================================================
+# CLONE REPOSITORY
+# ============================================================
+
+async def clone_repository(
+    clone_url,
+    repository,
+    branch,
+):
+
+    repository_name = repository.split("/")[-1]
+    repository_name = repository_name.replace(".git", "")
+
+    print()
+    print("=" * 60)
+    print("CLONING GITHUB REPOSITORY")
+    print("=" * 60)
+    print(f"Repository : {repository}")
+    print(f"Branch     : {branch}")
+    print(f"Workspace  : {WORKSPACE}")
+
+    response = await call_git_tool(
+        "clone_repository",
+        {
+            "clone_url": clone_url,
+            "repository_name": repository_name,
+            "branch": branch,
+        },
+    )
+
+    parsed = parse_mcp_result(response)
+
+    workspace_path = os.path.join(
+        WORKSPACE,
+        repository_name,
+    )
+
+    return {
+        "response": parsed,
+        "workspace": workspace_path,
+        "repository_name": repository_name,
+    }
+
+# ============================================================
+# PREPARE APPLICATION
+# ============================================================
+
+async def prepare_application(
+    repository,
+    branch,
+    clone_url,
+):
+
+    clone = await clone_repository(
+        clone_url,
+        repository,
+        branch,
+    )
+
+    workspace = clone["workspace"]
+
+    if not os.path.isdir(workspace):
+
+        raise RuntimeError(
+            f"Repository clone failed: {workspace}"
+        )
+
+    files = []
+
+    for root, dirs, filenames in os.walk(workspace):
+
+        dirs[:] = [
+            d
+            for d in dirs
+            if d != ".git"
+        ]
+
+        for filename in filenames:
+
+            files.append(
+                os.path.relpath(
+                    os.path.join(root, filename),
+                    workspace,
+                )
+            )
+
+    files.sort()
+
+    dockerfile = os.path.join(
+        workspace,
+        "Dockerfile",
+    )
+
+    dockerfile_source = "repository"
+
+    if not os.path.exists(dockerfile):
+
+        print()
+        print("=" * 60)
+        print("GENERATING DOCKERFILE")
+        print("=" * 60)
+
+        generated = generate_dockerfile(
+            files,
+            workspace,
+        )
+
+        dockerfile_source = generated["project_type"]
+
+        print(
+            f"Detected project type : {generated['project_type']}"
+        )
+
+        print(
+            f"Dockerfile generated at {generated['path']}"
+        )
+
+    return {
+        "repository": repository,
+        "branch": branch,
+        "workspace": workspace,
+        "files": files,
+        "dockerfile_source": dockerfile_source,
+    }
+
+# ============================================================
+# BUILD & PUSH
+# ============================================================
+
+async def build_and_push(
+    repository,
+    workspace_path,
+):
+
+    if not validate_docker_context(workspace_path):
+
+        return {
+            "success": False,
+            "repository": repository,
+            "error": "Dockerfile not found",
+        }
+
+    if not DOCKER_USERNAME:
+
+        raise RuntimeError(
+            "DOCKER_USERNAME is not configured"
+        )
+
+    image_name = (
+        f"{DOCKER_USERNAME}/"
+        f"{safe_image_name(repository)}"
+    )
+
+    tag = "latest"
+
+    full_image = f"{image_name}:{tag}"
+
+    print()
+    print("=" * 60)
+    print("DOCKER BUILD & PUSH")
+    print("=" * 60)
+    print(f"Repository : {repository}")
+    print(f"Workspace  : {workspace_path}")
+    print(f"Image      : {full_image}")
+    print()
+
+    # --------------------------------------------------
+    # BUILD
+    # --------------------------------------------------
+
+    print("Building Docker image...")
+
+    build_response = await call_docker_tool(
+        "build_image",
+        {
+            "context_path": workspace_path,
+            "image_name": image_name,
+            "tag": tag,
+        },
+    )
+
+    build_result = parse_mcp_result(build_response)
+
+    if not build_result.get("success", False):
+
+        return {
+            "success": False,
+            "stage": "build",
+            "repository": repository,
+            "image": full_image,
+            "error": build_result.get(
+                "error",
+                "Docker build failed",
+            ),
+            "build": build_result,
+        }
+
+    print("Build completed.")
+
+    # --------------------------------------------------
+    # PUSH
+    # --------------------------------------------------
+
+    print()
+    print("Pushing Docker image...")
+
+    push_response = await call_docker_tool(
+        "push_image",
+        {
+            "image_name": image_name,
+            "tag": tag,
+        },
+    )
+
+    push_result = parse_mcp_result(push_response)
+
+    if not push_result.get("success", False):
+
+        return {
+            "success": False,
+            "stage": "push",
+            "repository": repository,
+            "image": full_image,
+            "error": push_result.get(
+                "error",
+                "Docker push failed",
+            ),
+            "build": build_result,
+            "push": push_result,
+        }
+
+    print("Push completed.")
+
+    return {
+        "success": True,
+        "repository": repository,
+        "workspace": workspace_path,
+        "image": full_image,
+        "build": build_result,
+        "push": push_result,
+    }
+
+# ============================================================
+# COMPLETE PIPELINE
+# ============================================================
+
+async def clone_and_build(
+    repository,
+    branch,
+    clone_url,
+):
+
+    app = await prepare_application(
+        repository,
+        branch,
+        clone_url,
+    )
+
+    return await build_and_push(
+        repository,
+        app["workspace"],
+    )
+
+# ============================================================
+# STANDALONE TEST
+# ============================================================
+
+if __name__ == "__main__":
+
+    async def test():
+
+        result = await clone_and_build(
+            repository="ReyazShaik/website",
+            branch="master",
+            clone_url="https://github.com/ReyazShaik/website.git",
+        )
+
+        print()
+        print("=" * 60)
+        print("PIPELINE RESULT")
+        print("=" * 60)
+        print(json.dumps(result, indent=2))
+
+    asyncio.run(test())
+
+
+
+
+-----------------------------------------------------
+Updated Front End
+
+vi frontend/app.py
+
+import sys
+from pathlib import Path
+
+# ============================================================
+# FIX PYTHON IMPORT PATH
+# ============================================================
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+# ============================================================
+# IMPORTS
+# ============================================================
+import os
+import asyncio
+import json
+import time
+from datetime import datetime
+
+import streamlit as st
+
+from services.github_service import (
+    list_repositories,
+    list_branches,
+)
+
+
+from services.repository_analysis_service import (
+    analyze_repository,
+)
+st.set_page_config(
+    page_title="AI Kubernetes Deployment Assistant",
+    page_icon="🤖",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+from services.deployment_orchestrator import (
+    build_and_push
+)
+# ============================================================
+# CUSTOM CSS
+# ============================================================
+
+st.markdown("""
+<style>
+
+.main-title{
+    font-size:36px;
+    font-weight:700;
+    margin-bottom:5px;
+}
+
+.subtitle{
+    font-size:17px;
+    color:#777;
+    margin-bottom:25px;
+}
+
+.status-card{
+    padding:20px;
+    border-radius:12px;
+    border:1px solid #ddd;
+    background:#fafafa;
+    margin-top:15px;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# ============================================================
+# MCP RESPONSE PARSER
+# ============================================================
+
+def parse_mcp_response(result):
+
+    parsed=[]
+
+    if not hasattr(result,"content"):
+        return parsed
+
+    for item in result.content:
+
+        if hasattr(item,"text"):
+
+            try:
+                data=json.loads(item.text)
+
+                if isinstance(data,list):
+                    parsed.extend(data)
+                else:
+                    parsed.append(data)
+
+            except Exception:
+                parsed.append(item.text)
+
+        elif hasattr(item,"data"):
+
+            if isinstance(item.data,list):
+                parsed.extend(item.data)
+            else:
+                parsed.append(item.data)
+
+    return parsed
+
+# ============================================================
+# SIDEBAR
+# ============================================================
+
+with st.sidebar:
+
+    st.title("🤖 AI K8s Assistant")
+
+    st.markdown("---")
+
+    st.subheader("System")
+
+    st.success("Python")
+    st.success("Docker")
+    st.success("Kubernetes")
+    st.success("Ollama")
+    st.success("MCP 2.0")
+
+    st.markdown("---")
+
+    st.subheader("Cluster")
+
+    st.write("**Provider:** AWS")
+    st.write("**Cluster:** Kops")
+    st.write("**Status:** 🟢 Ready")
+
+    st.markdown("---")
+
+    st.caption("AI-Powered Kubernetes Deployment Assistant")
+
+# ============================================================
+# HEADER
+# ============================================================
+
+st.markdown(
+    '<div class="main-title">🤖 AI Kubernetes Deployment Assistant</div>',
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    '<div class="subtitle">Deploy GitHub applications to Kubernetes using AI, Docker and MCP.</div>',
+    unsafe_allow_html=True,
+)
+
+# ============================================================
+# DASHBOARD
+# ============================================================
+
+c1,c2,c3,c4=st.columns(4)
+
+with c1:
+    st.metric("Kubernetes","Ready","Kops")
+
+with c2:
+    st.metric("Docker","Ready","Engine")
+
+with c3:
+    st.metric("AI","llama3.1","8B")
+
+with c4:
+    st.metric("MCP","2.0","Connected")
+
+st.markdown("---")
+
+# ============================================================
+# DEPLOY SECTION
+# ============================================================
+
+st.header("🚀 Deploy Application")
+
+st.write(
+    "Select a GitHub repository and deploy it to your Kubernetes cluster."
+)
+
+# ============================================================
+# STEP 1
+# ============================================================
+
+st.subheader("1️⃣ Select GitHub Repository")
+
+if "repositories" not in st.session_state:
+
+    with st.spinner("Loading GitHub repositories..."):
+
+        try:
+
+            result=list_repositories()
+
+            st.session_state.repositories=parse_mcp_response(result)
+
+        except Exception as e:
+
+            st.error(f"Unable to load repositories: {e}")
+
+            st.session_state.repositories=[]
+
+repositories=st.session_state.get("repositories",[])
+
+repository_options=["Select repository"]
+
+repository_options.extend(
+    [
+        repo["full_name"]
+        for repo in repositories
+    ]
+)
+
+repository=st.selectbox(
+    "GitHub Repository",
+    repository_options,
+)
+
+# ============================================================
+# STEP 2
+# ============================================================
+
+st.subheader("2️⃣ Select Branch")
+
+branches=["main"]
+
+if repository!="Select repository":
+
+    if st.session_state.get("selected_repository")!=repository:
+
+        with st.spinner("Loading branches..."):
+
+            try:
+
+                result=list_branches(repository)
+
+                st.session_state.branches=parse_mcp_response(result)
+
+                st.session_state.selected_repository=repository
+
+            except Exception as e:
+
+                st.error(f"Unable to load branches: {e}")
+
+                st.session_state.branches=["main"]
+
+branches=st.session_state.get("branches",["main"])
+
+branch=st.selectbox(
+    "Branch",
+    branches,
+)
+# ============================================================
+# REPOSITORY ANALYSIS
+# ============================================================
+
+st.markdown("---")
+
+st.subheader("🔍 Repository Analysis")
+
+st.write(
+    "Analyze the selected GitHub repository before deployment."
+)
+
+analyze_button = st.button(
+    "🔍 Analyze Repository",
+    use_container_width=True,
+    type="primary"
+)
+
+if analyze_button:
+
+    if repository == "Select repository":
+
+        st.error(
+            "Please select a GitHub repository first."
+        )
+
+    else:
+
+        with st.spinner(
+            "Analyzing repository with GitHub + AI..."
+        ):
+
+            try:
+
+                analysis = asyncio.run(
+                    analyze_repository(
+                        repository,
+                        branch
+                    )
+                )
+
+                st.session_state.analysis = analysis
+
+            except Exception as e:
+
+                st.error(
+                    f"Repository analysis failed: {e}"
+                )
+
+
+# ============================================================
+# DISPLAY ANALYSIS
+# ============================================================
+
+if "analysis" in st.session_state:
+
+    analysis = st.session_state.analysis
+
+    facts = analysis.get(
+        "facts",
+        {}
+    )
+
+    st.success(
+        "Repository analysis completed."
+    )
+
+    st.markdown(
+        "### 📊 Application Profile"
+    )
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    with col1:
+
+        st.metric(
+            "Application",
+            facts.get(
+                "application_type",
+                "Unknown"
+            )
+        )
+
+    with col2:
+
+        st.metric(
+            "Build Tool",
+            facts.get(
+                "build_tool",
+                "Unknown"
+            )
+        )
+
+    with col3:
+
+        st.metric(
+            "Dockerfile",
+            "✅ Found"
+            if facts.get("dockerfile")
+            else "❌ Not Found"
+        )
+
+    with col4:
+
+        st.metric(
+            "Kubernetes",
+            "✅ Found"
+            if facts.get("kubernetes")
+            else "❌ Not Found"
+        )
+
+    st.markdown(
+        "### 🤖 AI Analysis"
+    )
+
+    ai_analysis = analysis.get(
+        "ai_analysis",
+        ""
+    )
+
+    try:
+
+        ai_data = json.loads(
+            ai_analysis
+        )
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+
+            st.write(
+                "**Application Type:**",
+                ai_data.get(
+                    "application_type",
+                    "Unknown"
+                )
+            )
+
+            st.write(
+                "**Language:**",
+                ai_data.get(
+                    "language",
+                    "Unknown"
+                )
+            )
+
+            st.write(
+                "**Framework:**",
+                ai_data.get(
+                    "framework",
+                    "Unknown"
+                )
+            )
+
+            st.write(
+                "**Build Tool:**",
+                ai_data.get(
+                    "build_tool",
+                    "Unknown"
+                )
+            )
+
+        with col2:
+
+            st.write(
+                "**Application Port:**",
+                ai_data.get(
+                    "application_port",
+                    "Unknown"
+                )
+            )
+
+            st.write(
+                "**Dockerfile:**",
+                "✅ Yes"
+                if ai_data.get(
+                    "dockerfile"
+                )
+                else "❌ No"
+            )
+
+            st.write(
+                "**Kubernetes Manifests:**",
+                "✅ Yes"
+                if ai_data.get(
+                    "kubernetes_manifests"
+                )
+                else "❌ No"
+            )
+
+        st.markdown(
+            "### 🐳 Docker Strategy"
+        )
+
+        st.info(
+            ai_data.get(
+                "docker_strategy",
+                "No recommendation"
+            )
+        )
+
+        st.markdown(
+            "### ☸️ Kubernetes Strategy"
+        )
+
+        st.info(
+            ai_data.get(
+                "kubernetes_strategy",
+                "No recommendation"
+            )
+        )
+
+        st.markdown(
+            "### 💡 Recommendation"
+        )
+
+        st.success(
+            ai_data.get(
+                "recommendation",
+                "No recommendation"
+            )
+        )
+
+    except Exception:
+
+        st.write(
+            ai_analysis
+        )
+# ============================================================
+# DOCKER BUILD & PUSH
+# ============================================================
+
+st.markdown("---")
+
+st.subheader(
+    "🐳 Build & Push Docker Image"
+)
+
+if "analysis" in st.session_state:
+
+    repository_name = repository
+
+    workspace_path = os.path.join(
+        "/root/ai-k8s-workspaces",
+        repository_name.split("/")[-1]
+    )
+
+    st.info(
+        f"Build context: `{workspace_path}`"
+    )
+
+    build_push_button = st.button(
+        "🚀 Build & Push Docker Image",
+        use_container_width=True,
+        type="primary"
+    )
+
+    if build_push_button:
+
+        with st.spinner(
+            "Building and pushing Docker image..."
+        ):
+
+            try:
+
+                result = asyncio.run(
+                    build_and_push(
+                        repository_name,
+                        workspace_path
+                    )
+                )
+
+                st.session_state[
+                    "docker_result"
+                ] = result
+
+            except Exception as e:
+
+                st.error(
+                    f"Docker deployment failed: {e}"
+                )
+
+
+if "docker_result" in st.session_state:
+
+    result = st.session_state[
+        "docker_result"
+    ]
+
+    if result.get("success"):
+
+        st.success(
+            "Docker image built and pushed successfully."
+        )
+
+        st.code(
+            result.get(
+                "image",
+                ""
+            )
+        )
+
+    else:
+
+        st.error(
+            result.get(
+                "error",
+                "Docker operation failed"
+            )
+        )
+
+# ============================================================
+# STEP 3
+# ============================================================
+
+st.subheader("3️⃣ Deployment Configuration")
+
+col1,col2=st.columns(2)
+
+with col1:
+
+    docker_registry=st.text_input(
+        "Docker Registry",
+        "docker.io"
+    )
+
+with col2:
+
+    image_name=st.text_input(
+        "Docker Image Name",
+        "my-application"
+    )
+
+col3,col4=st.columns(2)
+
+with col3:
+
+    image_tag=st.text_input(
+        "Image Tag",
+        "latest"
+    )
+
+with col4:
+
+    namespace=st.text_input(
+        "Kubernetes Namespace",
+        "default"
+    )
+
+# ============================================================
+# DEPLOY BUTTON
+# ============================================================
+
+st.markdown("---")
+
+deploy=st.button(
+    "🚀 DEPLOY TO KUBERNETES",
+    type="primary",
+    use_container_width=True,
+)
+
+# ============================================================
+# DEPLOYMENT FLOW
+# ============================================================
+
+if deploy:
+
+    if repository=="Select repository":
+
+        st.error("Please select a GitHub repository.")
+
+    else:
+
+        st.success(f"Repository selected: {repository}")
+
+        st.info(f"Branch: {branch}")
+
+        st.markdown("### Deployment Pipeline")
+
+        progress=st.progress(0)
+
+        status=st.empty()
+
+        steps=[
+            ("Connecting to GitHub...",15),
+            ("Cloning repository...",30),
+            ("Analyzing application...",45),
+            ("Building Docker image...",60),
+            ("Pushing Docker image...",75),
+            ("Deploying to Kubernetes...",90),
+            ("Deployment complete!",100),
+        ]
+
+        for message,value in steps:
+
+            status.info(message)
+
+            progress.progress(value)
+
+            time.sleep(0.5)
+
+        status.success("🎉 Deployment completed successfully!")
+
+        st.markdown("""
+        <div class="status-card">
+            <h3>🟢 Deployment Successful</h3>
+            <p>Your application has been deployed successfully.</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        st.write(f"**Repository:** {repository}")
+        st.write(f"**Branch:** {branch}")
+        st.write(f"**Image:** {docker_registry}/{image_name}:{image_tag}")
+        st.write(f"**Namespace:** {namespace}")
+        st.write(f"**Time:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+
+# ============================================================
+# FOOTER
+# ============================================================
+
+st.markdown("---")
+
+st.caption(
+    "AI Kubernetes Deployment Assistant | AWS + Kops + Docker + GitHub + Ollama + MCP 2.0"
+)
+
+
+streamlit run frontend/app.py   --server.address 0.0.0.0   --server.port 8501
+
+
+
+Chapter 7 — Kubernetes Deployment
+===============================
+
+                    ┌───────────────┐
+                    │    Frontend   │
+                    │      GUI      │
+                    └───────┬───────┘
+                            │
+                            ▼
+                     Deployment API
+                            │
+              ┌─────────────┴─────────────┐
+              │                           │
+              ▼                           ▼
+         GitHub MCP                   Docker MCP
+              │                           │
+              ▼                           ▼
+        Clone / Analyze             Build / Push
+                                          │
+                                          ▼
+                               trainerreyaz/website
+                                          │
+                                          ▼
+                                   Kubernetes MCP
+                                          │
+                                          ▼
+                                    Kops Cluster
+                                          │
+                              ┌───────────┴───────────┐
+                              │                       │
+                              ▼                       ▼
+                         Deployment              Service
+                              │                       │
+                              └───────────┬───────────┘
+                                          ▼
+                                    LoadBalancer
+                                          │
+                                          ▼
+                                      🌐 APP
+
+Create Kubernetes MCP server
+---------------------------
+
+
+
+
+vi mcp_servers/kubernetes_server.py
+
+
+import asyncio
+import json
+import subprocess
+
+from fastmcp import FastMCP
+
+# ============================================================
+# MCP SERVER
+# ============================================================
+
+server = FastMCP("kubernetes-mcp")
+
+# ============================================================
+# HELPER
+# ============================================================
+
+def run_kubectl(args):
+    result = subprocess.run(
+        ["kubectl"] + args,
+        capture_output=True,
+        text=True,
+    )
+    return result
+
+
+# ============================================================
+# TOOL: LIST NAMESPACES
+# ============================================================
+
+@server.tool
+async def list_namespaces():
+    """List Kubernetes namespaces."""
+
+    result = run_kubectl(["get", "namespaces", "-o", "json"])
+
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip())
+
+    data = json.loads(result.stdout)
+
+    return [
+        item["metadata"]["name"]
+        for item in data["items"]
+    ]
+
+
+# ============================================================
+# TOOL: DEPLOY APPLICATION
+# ============================================================
+
+@server.tool
+async def deploy_application(
+    name: str,
+    image: str,
+    namespace: str,
+    replicas: int,
+    container_port: int,
+):
+    """Deploy a Docker image to Kubernetes."""
+
+    run_kubectl(["create", "namespace", namespace])
+
+    deployment = f"""
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {name}
+  namespace: {namespace}
+spec:
+  replicas: {replicas}
+  selector:
+    matchLabels:
+      app: {name}
+  template:
+    metadata:
+      labels:
+        app: {name}
+    spec:
+      containers:
+      - name: {name}
+        image: {image}
+        imagePullPolicy: Always
+        ports:
+        - containerPort: {container_port}
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "500m"
+            memory: "256Mi"
+"""
+
+    result = subprocess.run(
+        ["kubectl", "apply", "-f", "-"],
+        input=deployment,
+        capture_output=True,
+        text=True,
+    )
+
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip())
+
+    return result.stdout.strip()
+
+
+# ============================================================
+# TOOL: GET DEPLOYMENT STATUS
+# ============================================================
+
+@server.tool
+async def get_deployment_status(
+    name: str,
+    namespace: str,
+):
+    """Get Kubernetes deployment status."""
+
+    result = run_kubectl([
+        "get",
+        "deployment",
+        name,
+        "-n",
+        namespace,
+        "-o",
+        "json",
+    ])
+
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip())
+
+    data = json.loads(result.stdout)
+
+    return data.get("status", {})
+
+
+# ============================================================
+# TOOL: GET PODS
+# ============================================================
+
+@server.tool
+async def get_pods(
+    name: str,
+    namespace: str,
+):
+    """Get pods for an application."""
+
+    result = run_kubectl([
+        "get",
+        "pods",
+        "-n",
+        namespace,
+        "-l",
+        f"app={name}",
+        "-o",
+        "wide",
+    ])
+
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip())
+
+    return result.stdout.strip()
+
+
+# ============================================================
+# TOOL: CREATE LOADBALANCER
+# ============================================================
+
+@server.tool
+async def create_loadbalancer(
+    name: str,
+    namespace: str,
+    port: int,
+    target_port: int,
+):
+    """Create a Kubernetes LoadBalancer service."""
+
+    service = f"""
+apiVersion: v1
+kind: Service
+metadata:
+  name: {name}
+  namespace: {namespace}
+spec:
+  type: LoadBalancer
+  selector:
+    app: {name}
+  ports:
+  - name: http
+    port: {port}
+    targetPort: {target_port}
+    protocol: TCP
+"""
+
+    result = subprocess.run(
+        ["kubectl", "apply", "-f", "-"],
+        input=service,
+        capture_output=True,
+        text=True,
+    )
+
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip())
+
+    return result.stdout.strip()
+
+
+# ============================================================
+# TOOL: GET SERVICE
+# ============================================================
+
+@server.tool
+async def get_service(
+    name: str,
+    namespace: str,
+):
+    """Get Kubernetes service information."""
+
+    result = run_kubectl([
+        "get",
+        "service",
+        name,
+        "-n",
+        namespace,
+        "-o",
+        "json",
+    ])
+
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip())
+
+    return json.loads(result.stdout)
+
+
+# ============================================================
+# TOOL: GET APPLICATION URL
+# ============================================================
+
+@server.tool
+async def get_application_url(
+    name: str,
+    namespace: str,
+):
+    """Get the external LoadBalancer URL."""
+
+    result = run_kubectl([
+        "get",
+        "service",
+        name,
+        "-n",
+        namespace,
+        "-o",
+        "json",
+    ])
+
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip())
+
+    data = json.loads(result.stdout)
+
+    ingress = (
+        data.get("status", {})
+            .get("loadBalancer", {})
+            .get("ingress", [])
+    )
+
+    if not ingress:
+        return "LoadBalancer is still provisioning."
+
+    item = ingress[0]
+
+    address = item.get("hostname") or item.get("ip")
+
+    return f"http://{address}"
+
+
+# ============================================================
+# MAIN
+# ============================================================
+
+async def main():
+    await server.run_async(transport="stdio")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+
+
+------------------------------------------------------------------
+
+Test Kubernetes MCP
+-----------------
+
+vi tests/test_kubernetes_mcp.py
+
+import asyncio
+import sys
+
+from mcp import (
+    ClientSession,
+    StdioServerParameters
+)
+
+from mcp.client.stdio import stdio_client
+
+
+async def main():
+
+    server_params = StdioServerParameters(
+        command=sys.executable,
+        args=[
+            "mcp_servers/kubernetes_server.py"
+        ]
+    )
+
+    async with stdio_client(
+        server_params
+    ) as (
+        read_stream,
+        write_stream
+    ):
+
+        async with ClientSession(
+            read_stream,
+            write_stream
+        ) as session:
+
+            await session.initialize()
+
+            print()
+            print("=" * 60)
+            print("KUBERNETES MCP")
+            print("=" * 60)
+
+            tools = await session.list_tools()
+
+            for tool in tools.tools:
+
+                print(
+                    f"- {tool.name}"
+                )
+
+            print()
+            print(
+                "Testing Kubernetes..."
+            )
+
+            result = await session.call_tool(
+                "list_namespaces",
+                {}
+            )
+
+            print()
+
+            for content in result.content:
+
+                print(
+                    content.text
+                )
+
+
+if __name__ == "__main__":
+
+    asyncio.run(main())
+
+RUN
+---
+
+python3 tests/test_kubernetes_mcp.py
+
+
+
+
+Chapter 8 — Connect GUI to Kubernetes MCP
+=====================================
+
+Create the Kubernetes MCP client
+
+
+vi services/kubernetes_service.py
+
+import asyncio
+import json
+import sys
+from pathlib import Path
+
+from mcp import ClientSession
+from mcp.client.stdio import (
+    stdio_client,
+    StdioServerParameters,
+)
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+MCP_SERVER = str(PROJECT_ROOT / "mcp_servers" / "kubernetes_server.py")
+
+# ============================================================
+# MCP CLIENT
+# ============================================================
+
+async def _call_tool(tool_name, arguments):
+
+    server_params = StdioServerParameters(
+        command=sys.executable,
+        args=[MCP_SERVER],
+    )
+
+    async with stdio_client(server_params) as (
+        read_stream,
+        write_stream,
+    ):
+
+        async with ClientSession(
+            read_stream,
+            write_stream,
+        ) as session:
+
+            await session.initialize()
+
+            result = await session.call_tool(
+                tool_name,
+                arguments,
+            )
+
+            parsed = []
+
+            for item in result.content:
+
+                if hasattr(item, "text"):
+
+                    try:
+                        parsed.append(json.loads(item.text))
+                    except Exception:
+                        parsed.append(item.text)
+
+                elif hasattr(item, "data"):
+                    parsed.append(item.data)
+
+            if len(parsed) == 1:
+                return parsed[0]
+
+            return parsed
+
+# ============================================================
+# SYNCHRONOUS WRAPPER
+# ============================================================
+
+def call_kubernetes_tool(tool_name, arguments):
+
+    return asyncio.run(
+        _call_tool(
+            tool_name,
+            arguments,
+        )
+    )
+
+# ============================================================
+# SERVICE FUNCTIONS
+# ============================================================
+
+def list_namespaces():
+
+    return call_kubernetes_tool(
+        "list_namespaces",
+        {},
+    )
+
+
+def deploy_application(
+    name,
+    image,
+    namespace,
+    replicas,
+    container_port,
+):
+
+    return call_kubernetes_tool(
+        "deploy_application",
+        {
+            "name": name,
+            "image": image,
+            "namespace": namespace,
+            "replicas": replicas,
+            "container_port": container_port,
+        },
+    )
+
+
+def get_deployment_status(
+    name,
+    namespace,
+):
+
+    return call_kubernetes_tool(
+        "get_deployment_status",
+        {
+            "name": name,
+            "namespace": namespace,
+        },
+    )
+
+
+def get_pods(
+    name,
+    namespace,
+):
+
+    return call_kubernetes_tool(
+        "get_pods",
+        {
+            "name": name,
+            "namespace": namespace,
+        },
+    )
+
+
+def create_loadbalancer(
+    name,
+    namespace,
+    port,
+    target_port,
+):
+
+    return call_kubernetes_tool(
+        "create_loadbalancer",
+        {
+            "name": name,
+            "namespace": namespace,
+            "port": port,
+            "target_port": target_port,
+        },
+    )
+
+
+def get_service(
+    name,
+    namespace,
+):
+
+    return call_kubernetes_tool(
+        "get_service",
+        {
+            "name": name,
+            "namespace": namespace,
+        },
+    )
+
+
+def get_application_url(
+    name,
+    namespace,
+):
+
+    return call_kubernetes_tool(
+        "get_application_url",
+        {
+            "name": name,
+            "namespace": namespace,
+        },
+    )
+
+# ============================================================
+# STANDALONE TEST
+# ============================================================
+
+if __name__ == "__main__":
+
+    print("=" * 60)
+    print("KUBERNETES MCP CLIENT TEST")
+    print("=" * 60)
+
+    try:
+
+        namespaces = list_namespaces()
+
+        print("\nNamespaces:")
+        print(namespaces)
+
+    except Exception as e:
+
+        print(f"\nError: {e}")
+
+
+
+
+
+Test the service layer
+---------------------
+
+vi tests/test_kubernetes_service.py
+
+import sys
+from pathlib import Path
+
+# ============================================================
+# FIX PYTHON IMPORT PATH
+# ============================================================
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+# ============================================================
+# IMPORTS
+# ============================================================
+
+from services.kubernetes_service import (
+    list_namespaces,
+    get_pods,
+)
+
+# ============================================================
+# TEST
+# ============================================================
+
+print("=" * 60)
+print("KUBERNETES SERVICE TEST")
+print("=" * 60)
+
+try:
+    print("\nNamespaces:\n")
+    print(list_namespaces())
+
+    print("\nWebsite pods:\n")
+    print(
+        get_pods(
+            "website",
+            "ai-deployments",
+        )
+    )
+
+except Exception as e:
+    print("\nERROR")
+    print("=" * 60)
+    print(e)
+
+
+
+
+
+python3 tests/test_kubernetes_service.py
+
+
+
+Create the deployment orchestrator
+--------------------------------
+
+Now we create the component that controls the deployment flow.
+
+This is important.
+
+We do not want the Streamlit GUI itself to contain all deployment logic.
+
+Instead:
+
+GUI
+ ↓
+deployment_service.py
+ ↓
+MCP clients
+
+
+vi services/deployment_service.py
+
+import sys
+import time
+from pathlib import Path
+
+# ============================================================
+# FIX PYTHON IMPORT PATH
+# ============================================================
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+# ============================================================
+# IMPORTS
+# ============================================================
+
+from services.kubernetes_service import (
+    deploy_application,
+    create_loadbalancer,
+    get_deployment_status,
+    get_pods,
+    get_application_url,
+)
+
+# ============================================================
+# DEPLOYMENT ORCHESTRATOR
+# ============================================================
+
+def deploy_to_kubernetes(
+    image,
+    app_name,
+    namespace,
+    replicas=2,
+    container_port=80,
+    wait_seconds=30,
+):
+
+    result = {
+        "success": False,
+        "deployment": None,
+        "service": None,
+        "status": None,
+        "pods": None,
+        "url": None,
+        "error": None,
+    }
+
+    try:
+
+        print("=" * 60)
+        print("KUBERNETES DEPLOYMENT")
+        print("=" * 60)
+
+        print(f"Application : {app_name}")
+        print(f"Image       : {image}")
+        print(f"Namespace   : {namespace}")
+        print(f"Replicas    : {replicas}")
+        print()
+
+        # ----------------------------------------------------
+        # STEP 1 - Deployment
+        # ----------------------------------------------------
+
+        print("Creating deployment...")
+
+        result["deployment"] = deploy_application(
+            name=app_name,
+            image=image,
+            namespace=namespace,
+            replicas=replicas,
+            container_port=container_port,
+        )
+
+        # ----------------------------------------------------
+        # STEP 2 - Service
+        # ----------------------------------------------------
+
+        print("Creating LoadBalancer service...")
+
+        result["service"] = create_loadbalancer(
+            name=app_name,
+            namespace=namespace,
+            port=80,
+            target_port=container_port,
+        )
+
+        # ----------------------------------------------------
+        # STEP 3 - Wait briefly
+        # ----------------------------------------------------
+
+        print(f"Waiting {wait_seconds} seconds for rollout...")
+
+        time.sleep(wait_seconds)
+
+        # ----------------------------------------------------
+        # STEP 4 - Deployment Status
+        # ----------------------------------------------------
+
+        result["status"] = get_deployment_status(
+            name=app_name,
+            namespace=namespace,
+        )
+
+        # ----------------------------------------------------
+        # STEP 5 - Pods
+        # ----------------------------------------------------
+
+        result["pods"] = get_pods(
+            name=app_name,
+            namespace=namespace,
+        )
+
+        # ----------------------------------------------------
+        # STEP 6 - Application URL
+        # ----------------------------------------------------
+
+        result["url"] = get_application_url(
+            name=app_name,
+            namespace=namespace,
+        )
+
+        result["success"] = True
+
+        return result
+
+    except Exception as exc:
+
+        result["error"] = str(exc)
+
+        return result
+
+
+# ============================================================
+# STANDALONE TEST
+# ============================================================
+
+if __name__ == "__main__":
+
+    deployment = deploy_to_kubernetes(
+        image="nginx:latest",
+        app_name="website",
+        namespace="ai-deployments",
+        replicas=2,
+        container_port=80,
+    )
+
+    print()
+    print("=" * 60)
+    print("DEPLOYMENT RESULT")
+    print("=" * 60)
+
+    print(deployment)
+
+----------------------------------------------
+
+
+
+
+Test the complete deployment service {change your docker image name}
+----------------------------------
+
+vi tests/test_deployment_service.py
+
+
+import sys
+from pathlib import Path
+
+# ============================================================
+# FIX PYTHON IMPORT PATH
+# ============================================================
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+# ============================================================
+# IMPORTS
+# ============================================================
+
+from services.deployment_service import (
+    deploy_to_kubernetes,
+)
+
+# ============================================================
+# TEST CONFIGURATION
+# ============================================================
+
+IMAGE = "vijaysameta/website:latest"
+APP_NAME = "website"
+NAMESPACE = "ai-deployments"
+REPLICAS = 2
+CONTAINER_PORT = 80
+
+# ============================================================
+# RUN TEST
+# ============================================================
+
+if __name__ == "__main__":
+
+    print("=" * 60)
+    print("KUBERNETES DEPLOYMENT TEST")
+    print("=" * 60)
+
+    try:
+
+        result = deploy_to_kubernetes(
+            image=IMAGE,
+            app_name=APP_NAME,
+            namespace=NAMESPACE,
+            replicas=REPLICAS,
+            container_port=CONTAINER_PORT,
+        )
+
+        print()
+        print("=" * 60)
+        print("DEPLOYMENT RESULT")
+        print("=" * 60)
+
+        for key, value in result.items():
+
+            print(f"\n===== {key.upper()} =====")
+
+            if isinstance(value, (dict, list)):
+                import json
+                print(json.dumps(value, indent=2))
+            else:
+                print(value)
+
+    except Exception as e:
+
+        print()
+        print("=" * 60)
+        print("DEPLOYMENT FAILED")
+        print("=" * 60)
+        print(f"Error: {e}")
+
+
+RUN
+---
+python3 tests/test_deployment_service.py
+
+
+kubectl get pods -A
+
+Lets delete and create it with GUI
+
+kubectl delete ns ai-deployments
+
+
+Final app.py
+-------------
+
+vi frontend/app.py
+
+import sys
+import os
+import json
+import asyncio
+from pathlib import Path
+from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
+
+import streamlit as st
+
+# ============================================================
+# PYTHON PATH FIX
+# ============================================================
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+# ============================================================
+# SERVICES
+# ============================================================
+
+from services.github_service import (
+    list_repositories,
+    list_branches,
+)
+
+from services.repository_analysis_service import (
+    analyze_repository,
+)
+
+from services.deployment_orchestrator import (
+    clone_and_build,
+)
+
+from services.deployment_service import (
+    deploy_to_kubernetes,
+)
+
+# ============================================================
+# STREAMLIT CONFIG
+# ============================================================
+
+st.set_page_config(
+    page_title="AI Kubernetes Deployment Assistant",
+    page_icon="☸️",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+# ============================================================
+# CSS
+# ============================================================
+
+st.markdown(
+    """
+    <style>
+
+    .hero{
+        padding:28px;
+        border-radius:18px;
+        background:linear-gradient(135deg,#0f172a,#1d4ed8);
+        color:white;
+        margin-bottom:20px;
+    }
+
+    .section{
+        border:1px solid #dcdcdc;
+        border-radius:14px;
+        padding:18px;
+        margin-bottom:20px;
+    }
+
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+# ============================================================
+# FIXED ASYNC RUNNER
+# ============================================================
+
+
+def run_async(coro):
+    """
+    Safely execute async code inside Streamlit.
+    """
+
+    try:
+        asyncio.get_running_loop()
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+
+            future = executor.submit(
+                asyncio.run,
+                coro,
+            )
+
+            return future.result()
+
+    except RuntimeError:
+
+        return asyncio.run(coro)
+
+
+# ============================================================
+# HELPERS
+# ============================================================
+
+
+def parse_mcp_response(result):
+
+    parsed = []
+
+    if not hasattr(result, "content"):
+        return parsed
+
+    for item in result.content:
+
+        if hasattr(item, "text"):
+
+            try:
+
+                data = json.loads(item.text)
+
+                if isinstance(data, list):
+                    parsed.extend(data)
+                else:
+                    parsed.append(data)
+
+            except Exception:
+
+                parsed.append(item.text)
+
+    return parsed
+
+
+# ============================================================
+# SIDEBAR
+# ============================================================
+
+with st.sidebar:
+
+    st.title("☸️ AI K8s Assistant")
+
+    st.markdown("---")
+
+    st.success("GitHub")
+    st.success("Docker")
+    st.success("Ollama")
+    st.success("Kubernetes")
+
+    st.markdown("---")
+
+    st.write("**Provider:** AWS")
+    st.write("**Cluster:** Kops")
+
+# ============================================================
+# HEADER
+# ============================================================
+
+st.markdown(
+    """
+    <div class="hero">
+
+    <h1>☸️ AI Kubernetes Deployment Assistant</h1>
+
+    <p>GitHub → AI → Docker → Kubernetes</p>
+
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+m1, m2, m3, m4 = st.columns(4)
+
+m1.metric("GitHub", "Connected")
+m2.metric("Docker", "Ready")
+m3.metric("Ollama", "llama3.1")
+m4.metric("Kubernetes", "Ready")
+
+# ============================================================
+# LOAD REPOSITORIES
+# ============================================================
+
+if "repositories" not in st.session_state:
+
+    try:
+
+        st.session_state.repositories = parse_mcp_response(
+            list_repositories()
+        )
+
+    except Exception as e:
+
+        st.session_state.repositories = []
+
+        st.error(e)
+
+repositories = st.session_state.repositories
+
+# ============================================================
+# REPOSITORY
+# ============================================================
+
+st.markdown('<div class="section">', unsafe_allow_html=True)
+
+st.subheader("1️⃣ Select Repository")
+
+repository = st.selectbox(
+    "GitHub Repository",
+    ["Select repository"] +
+    [
+        repo["full_name"]
+        for repo in repositories
+    ]
+)
+
+st.markdown("</div>", unsafe_allow_html=True)
+
+# ============================================================
+# BRANCH
+# ============================================================
+
+branch = "main"
+
+if repository != "Select repository":
+
+    try:
+
+        branches = parse_mcp_response(
+            list_branches(repository)
+        )
+
+        if branches:
+
+            branch = st.selectbox(
+                "Branch",
+                branches,
+            )
+
+    except Exception:
+        pass
+
+# ============================================================
+# ANALYSIS
+# ============================================================
+
+st.markdown('<div class="section">', unsafe_allow_html=True)
+
+st.subheader("2️⃣ Repository Analysis")
+
+if st.button(
+    "Analyze Repository",
+    use_container_width=True,
+):
+
+    if repository == "Select repository":
+
+        st.error("Select a repository first.")
+
+    else:
+
+        with st.spinner("Analyzing repository..."):
+
+            st.session_state.analysis = run_async(
+                analyze_repository(
+                    repository,
+                    branch,
+                )
+            )
+
+if "analysis" in st.session_state:
+
+    analysis = st.session_state.analysis
+
+    facts = analysis["facts"]
+
+    c1, c2, c3, c4 = st.columns(4)
+
+    c1.metric(
+        "Application",
+        facts["application_type"],
+    )
+
+    c2.metric(
+        "Build Tool",
+        facts["build_tool"],
+    )
+
+    c3.metric(
+        "Dockerfile",
+        "Yes" if facts["dockerfile"] else "No",
+    )
+
+    c4.metric(
+        "Kubernetes",
+        "Yes" if facts["kubernetes"] else "No",
+    )
+
+    st.markdown("### AI Analysis")
+
+    ai = analysis["ai_analysis"]
+
+    try:
+
+        st.json(json.loads(ai))
+
+    except Exception:
+
+        st.code(ai)
+
+st.markdown("</div>", unsafe_allow_html=True)
+
+# ============================================================
+# BUILD
+# ============================================================
+
+st.markdown('<div class="section">', unsafe_allow_html=True)
+
+st.subheader("3️⃣ Clone → Generate Dockerfile → Build → Push")
+
+if st.button(
+    "Run Deployment Pipeline",
+    use_container_width=True,
+    type="primary",
+):
+
+    if repository == "Select repository":
+
+        st.error("Select a repository first.")
+
+    else:
+
+        clone_url = f"https://github.com/{repository}.git"
+
+        progress = st.progress(0)
+
+        status = st.empty()
+
+        status.info("Running pipeline...")
+
+        progress.progress(25)
+
+        try:
+
+            st.session_state.docker_result = run_async(
+                clone_and_build(
+                    repository,
+                    branch,
+                    clone_url,
+                )
+            )
+
+            progress.progress(100)
+
+            status.success("Pipeline completed.")
+
+        except Exception as e:
+
+            status.error("Pipeline failed.")
+
+            st.exception(e)
+
+if "docker_result" in st.session_state:
+
+    docker = st.session_state.docker_result
+
+    if docker.get("success"):
+
+        st.success("Docker image built successfully.")
+
+        st.code(docker["image"])
+
+    else:
+
+        st.error(docker.get("error"))
+
+st.markdown("</div>", unsafe_allow_html=True)
+
+# ============================================================
+# KUBERNETES
+# ============================================================
+
+st.markdown('<div class="section">', unsafe_allow_html=True)
+
+st.subheader("4️⃣ Kubernetes Deployment")
+
+docker = st.session_state.get(
+    "docker_result",
+    {},
+)
+
+if docker.get("success"):
+
+    image = docker["image"]
+
+    app_name = st.text_input(
+        "Application Name",
+        repository.split("/")[-1],
+    )
+
+    namespace = st.text_input(
+        "Namespace",
+        "ai-deployments",
+    )
+
+    replicas = st.number_input(
+        "Replicas",
+        1,
+        10,
+        2,
+    )
+
+    container_port = st.number_input(
+        "Container Port",
+        1,
+        65535,
+        80,
+    )
+
+    if st.button(
+        "Deploy to Kubernetes",
+        use_container_width=True,
+        type="primary",
+    ):
+
+        with st.spinner("Deploying..."):
+
+            st.session_state.k8s = deploy_to_kubernetes(
+                image=image,
+                app_name=app_name,
+                namespace=namespace,
+                replicas=int(replicas),
+                container_port=int(container_port),
+            )
+
+else:
+
+    st.info("Complete the Docker build first.")
+
+st.markdown("</div>", unsafe_allow_html=True)
+
+# ============================================================
+# RESULTS
+# ============================================================
+
+if "k8s" in st.session_state:
+
+    result = st.session_state.k8s
+
+    if result.get("error"):
+
+        st.error(result["error"])
+
+    else:
+
+        st.success("Application deployed successfully.")
+
+        tabs = st.tabs(
+            [
+                "Deployment",
+                "Service",
+                "Pods",
+                "Status",
+                "URL",
+            ]
+        )
+
+        with tabs[0]:
+            st.code(str(result.get("deployment")))
+
+        with tabs[1]:
+            st.code(str(result.get("service")))
+
+        with tabs[2]:
+            st.code(str(result.get("pods")))
+
+        with tabs[3]:
+            st.code(str(result.get("status")))
+
+        with tabs[4]:
+
+            if result.get("url"):
+
+                st.success(result["url"])
+
+                st.link_button(
+                    "Open Application",
+                    result["url"],
+                )
+
+            else:
+
+                st.info("Waiting for LoadBalancer...")
+
+# ============================================================
+# FOOTER
+# ============================================================
+
+st.markdown("---")
+
+st.caption(
+    f"AI Kubernetes Deployment Assistant | {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+)
+
+
+
+
+
+
+
+streamlit run frontend/app.py   --server.address 0.0.0.0   --server.port 8501
+
+it takes 1-2 mins to load the application as the load balancer is getting ready 
+-------------------------------------------
+kubectl get pods -A
+
+kubectl get service -n ai-deployments
+
+=====================================
+***********************************
+========================================
+
+
+
+
+
+Resume Project Description
+--------------------------
+AI-Powered Kubernetes Deployment Assistant | AWS | Kubernetes | Docker | MCP | Ollama
+Designed and developed an AI-powered deployment platform that automates application deployment from GitHub repositories to an AWS-hosted Kops Kubernetes cluster.
+Built a Streamlit-based web GUI allowing users to list and select GitHub repositories and branches without manually cloning or configuring repositories.
+Integrated GitHub APIs/MCP tools to dynamically discover repositories, branches, and application source code.
+Implemented automated repository analysis using Ollama Llama 3.1 8B, identifying application type, programming language, framework, build tool, Dockerfile availability, application port, and Kubernetes deployment requirements.
+Automated Docker image build and Docker Hub push based on the selected repository and generated deployment configuration.
+Integrated Model Context Protocol (MCP 2.0) to expose GitHub, Docker, and Kubernetes operations as structured tools that can be invoked by the AI orchestration layer.
+Developed Kubernetes automation to dynamically create Namespaces, Deployments, Services, replicas, container ports, and AWS LoadBalancer services on the Kops cluster.
+Implemented an end-to-end deployment workflow:
+GitHub Repository
+       ↓
+Repository Analysis
+       ↓
+AI / Ollama
+       ↓
+Docker Build
+       ↓
+Docker Hub Push
+       ↓
+Kubernetes Deployment
+       ↓
+AWS LoadBalancer
+       ↓
+Application Live
+Designed the solution to support multiple GitHub repositories, eliminating the need to maintain a separate deployment pipeline for every application.
+Used AWS Kops Kubernetes as the deployment platform, with kubectl used for cluster interaction and validation.
+Developed the solution with a modular Python architecture separating GUI, GitHub services, repository analysis, Docker orchestration, Kubernetes deployment, and MCP tools.
+
+
+
+
+
+
